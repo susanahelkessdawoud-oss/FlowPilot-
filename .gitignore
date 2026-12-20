@@ -1,15 +1,47 @@
-build/
+# Build output (the scripts build out of tree, presets into ../build/<preset>)
+/build/
 cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+Testing/
+compile_commands.json
 *.o
 *.a
+*.so
+
+# Binaries produced in an in-tree build
+/flowpilot-engine
+/flowpilot-gui
+/fp-run
+/flowpilotctl
+
+# Runtime data
 *.db
 *.db-wal
 *.db-shm
+*.sqlite
+*.sock
+
+# Logs (evidence logs under docs/ are part of the project)
 *.log
-compile_commands.json
+!docs/**/*.log
+
+# Core dumps (anchored so the source folder engine/core/ is not ignored)
+/core
+core.[0-9]*
+vgcore.*
+
+# Editors and tools
 .vscode/
 .idea/
 .cache/
 *.swp
-core
-vgcore.*
+*~
+.DS_Store
+Thumbs.db
+
+# Local environment and secrets
+.env
+.env.*

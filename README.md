@@ -1,73 +1,347 @@
-# FlowPilot — Dependency-Aware POSIX Process Workflow Manager
+<div align="center">
 
-FlowPilot is a C17 Linux/POSIX desktop and systems-programming application that extends **Project 71 — Command Runner** (*"A program that runs another program using fork, exec, and wait"*) into a complete dependency-aware multi-process workflow manager with a single-threaded `poll()` supervision daemon, Unix Domain Socket IPC, `/proc` telemetry, SQLite3 persistence, and a 10-screen GTK4 desktop interface (including a Command Runner). It is a local, single-machine application: the GUI and the engine talk over a Unix domain socket on the same computer, and the database is a local SQLite file. There is no network, web or cloud component.
+<img src="assets/flowpilot-logo.png" alt="FlowPilot logo" width="340">
 
-Every workflow runs **real operating-system processes** — no simulation, no `system()` calls, no shell-string concatenation, and no fabricated metrics.
+# FlowPilot
+
+**A dependency-aware process workflow manager for Linux, written in C17.**
+
+Design a workflow of commands as a dependency graph, run every task as a real operating-system process,
+and watch it live in a native GTK4 desktop application.
+
+![Language](https://img.shields.io/badge/language-C17-00599C?logo=c&logoColor=white)
+![Platform](https://img.shields.io/badge/platform-Linux%20%2F%20POSIX-FCC624?logo=linux&logoColor=black)
+![Build](https://img.shields.io/badge/build-CMake%20%2B%20Ninja-064F8C?logo=cmake&logoColor=white)
+![GUI](https://img.shields.io/badge/GUI-GTK4-4A86CF?logo=gtk&logoColor=white)
+![Database](https://img.shields.io/badge/database-SQLite3-003B57?logo=sqlite&logoColor=white)
+![Tests](https://img.shields.io/badge/CTest-17%2F17%20passed%20(final%20audit)-2EA44F)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
+[Features](#features) ·
+[Architecture](#architecture) ·
+[Algorithms](#graph-algorithms) ·
+[Getting started](#getting-started) ·
+[Running](#running-flowpilot) ·
+[Testing](#testing-and-verification) ·
+[Documentation](docs/README.md)
+
+</div>
+
+<p align="center">
+  <img src="docs/screenshots/gui/3_designer.png" alt="FlowPilot Workflow Designer showing a diamond-shaped dependency graph" width="900">
+  <br>
+  <em>The Workflow Designer: a validated four-task DAG with its topological order and estimated critical path.</em>
+</p>
 
 ---
 
-## Team
+## Overview
 
-**Course:** CSC4041 - Systems Programming. **Project:** Project 71 (Command Runner), extended.
+FlowPilot extends **Project 71 — "Command Runner"** (*a program that runs another program using `fork`, `exec` and `wait`*)
+into a complete multi-process workflow manager. It was built for the course **CSC4041 Systems Programming**.
 
-| # | Student Name | Student ID | Group |
-|---|---|---|---|
-| 1 | Susanah Elkess Dawoud Abdelmalak | 692400590 | F1 |
-| 2 | Marwan Waheed | 692400427 | F1 |
-| 3 | Judy Ayman Melouk | 692400103 | F1 |
-| 4 | Thomas Fekry | 692400168 | F1 |
-| 5 | Alamir Fahd | 692400111 | E1 |
+Running one command is easy. Real jobs are chains: build, then test, then package, where one step must wait for
+another and a failed step forces a decision. FlowPilot lets you describe commands and the dependencies between them,
+checks that the dependencies form a valid graph, runs every task as a real process in a correct order, enforces
+timeouts, retries and failure policies, and records every result in a database.
 
-Individual contributions are not recorded (see `docs/team/RESPONSIBILITY_MATRIX.md`).
+It is a **local, single-machine** application. The GUI and the engine talk over a Unix domain socket on the same
+computer, and the database is a local SQLite file. There is no network, web or cloud component, no `system()` call,
+no shell-string concatenation and no simulated metrics: every number on screen comes from a real process.
 
----
+## Features
 
-## Architecture Highlights
+| Area | What FlowPilot does |
+|---|---|
+| **Workflows as graphs** | Tasks with `depends_on` lists; the graph must be a DAG. Cycles are rejected and the exact cycle is reported, e.g. `dependency cycle: a -> b -> a`. |
+| **Real process execution** | `fork` + `execvpe` with structured `argv[]`, one process group per task, `dup2` output capture, `CLOEXEC` error pipe for exec failures, optional `setrlimit` limits. |
+| **Scheduling** | Ready tasks ordered by priority in a binary max-heap, bounded by per-workflow and engine-wide concurrency limits. |
+| **Timeouts and cancellation** | Per-task timeouts on `CLOCK_MONOTONIC`; cancellation sends `SIGTERM` to the process group, then `SIGKILL` after a grace period. |
+| **Retries and failure policies** | Bounded retries with optional exponential backoff, then one of three policies: `STOP_WORKFLOW`, `SKIP_DEPENDENTS`, `CONTINUE_INDEPENDENT`. |
+| **Live monitoring** | CPU %, RSS and VSZ sampled from `/proc/<pid>/stat` while tasks run; stdout/stderr streamed line by line. |
+| **Persistence** | Workflows, executions, attempts, logs, resource samples and settings stored in SQLite (WAL); interrupted runs are recovered after an engine restart. |
+| **Desktop application** | GTK4 GUI with 10 screens, including a Cairo drag-and-drop workflow designer, dark and light themes, and keyboard navigation. |
+| **Command-line tools** | `fp-run` (the original Project 71 command runner) and `flowpilotctl` (a scriptable client for the engine). |
 
-- **`fp-run` (Original Project 71 CLI):** Direct command runner demonstrating `fork()`, `execvpe()`, `waitpid()`, `pipe2(O_CLOEXEC)` exec-error detection, `dup2()` output capture, and `CLOCK_MONOTONIC` timeouts.
-- **`flowpilot-engine` (Supervision Daemon):** Single-threaded `poll()` + `signalfd` event loop managing length-framed Unix Domain Socket IPC (`0600` + `SO_PEERCRED`), DAG validation (Kahn's $O(V+E)$ topological sort + cycle trace + DP critical path), max-heap priority scheduling, 10-state task state machine, 3 failure policies (`STOP_WORKFLOW`, `CONTINUE_INDEPENDENT`, `SKIP_DEPENDENTS`; the legacy name `RETRY_THEN_APPLY_POLICY` is accepted and mapped — bounded retries apply under every policy), bounded exponential-backoff retries, `setpgid` process-group cancellation (`SIGTERM` $\to$ grace $\to$ `SIGKILL`), `/proc/<pid>/stat` CPU% & RSS monitoring, and transactional SQLite3 WAL persistence.
-- **`flowpilot-gui` (GTK4 Desktop Application):** Non-blocking Unix-domain-socket client (a raw `socket(AF_UNIX)` watched by the GLib main loop) with 10 screens: *Dashboard*, *Workflows*, *Workflow Designer* (Cairo canvas), *Command Runner*, *Execution Monitor*, *Process Monitor*, *Logs*, *Execution History*, *Settings* and *About*. The GUI never runs tasks itself; every action is a request to the engine.
-- **`flowpilotctl` (Scriptable IPC Client):** Full CLI interface to the Engine for automation, benchmarking, and end-to-end tests.
+## Screenshots
 
----
+All screenshots are real captures produced by the project's own scripts from a live engine
+(more in [`docs/screenshots/gui/`](docs/screenshots/gui)).
 
-## Repository Structure
+| Dashboard | Execution Monitor |
+|---|---|
+| <img src="docs/screenshots/gui/1_dashboard.png" alt="Dashboard" width="440"> | <img src="docs/screenshots/gui/5_executions.png" alt="Execution Monitor" width="440"> |
+| **Process Monitor** | **Command Runner** |
+| <img src="docs/screenshots/gui/6_monitor.png" alt="Process Monitor" width="440"> | <img src="docs/screenshots/gui/4_command.png" alt="Command Runner" width="440"> |
+| **Logs** | **Execution History** |
+| <img src="docs/screenshots/gui/7_logs.png" alt="Logs" width="440"> | <img src="docs/screenshots/gui/8_history.png" alt="Execution History" width="440"> |
+| **Settings** | **Light theme** |
+| <img src="docs/screenshots/gui/9_settings.png" alt="Settings" width="440"> | <img src="docs/screenshots/gui/light/light_03_designer.png" alt="Workflow Designer in the light theme" width="440"> |
 
-```text
-flowpilot/
-├── CMakeLists.txt              # C17 + Ninja build (-Wall -Wextra -Wpedantic -Werror)
-├── README.md
-├── LICENSE
-├── CONTRIBUTING.md
-├── .clang-format
-├── app/gui/                    # GTK4 Desktop GUI (10 screens + Cairo DAG designer)
-├── engine/
-│   ├── main.c & engine.c       # Daemon entry & single-threaded poll() loop
-│   ├── core/                   # Adjacency-list DAG, Kahn toposort, DP critical path, queues
-│   ├── process/                # fork/execvpe/waitpid, CLOEXEC error pipe, nonblocking capture
-│   ├── scheduler/              # Readiness, concurrency, retries, 3 failure policies
-│   ├── ipc/                    # Unix Domain Socket server (length-framed JSON v1)
-│   ├── monitoring/             # Linux /proc/<pid>/stat CPU% & RSS/VSZ sampler
-│   └── database/               # SQLite3 normalized schema, migrations & crash recovery
-├── shared/
-│   ├── models/                 # Workflow/task models, FNV-1a hash table, 10-state machine
-│   ├── protocol/               # Wire framing, JSON v1 envelopes, client library
-│   └── utilities/              # CLOCK_MONOTONIC helpers, growable buffers, UTF-8 sanitizer
-├── include/flowpilot/          # Public module headers & ownership contracts
-├── tools/                      # fp-run (Project 71 CLI) & flowpilotctl (IPC CLI)
-├── tests/
-│   ├── unit/                   # Check unit suites (graph, hashtable, model, protocol, scheduler...)
-│   ├── integration/            # Real OS process, IPC, /proc, SQLite, and Engine daemon tests
-│   └── end_to_end/             # Full CLI + daemon + restart persistence E2E script
-├── examples/                   # Ready-to-run JSON workflows (diamond DAG & retry/failure demo)
-├── scripts/                    # build.sh, test.sh, check_env.sh, benchmark_concurrency.sh, verify_valgrind.sh,
-│                               # gui_smoke.sh, gui_screenshots.sh, gui_mouse_test.sh, gen_drawio_diagrams.py
-└── docs/                       # Architecture, IPC, DB, Algorithms, Syscalls, Security, Viva, 13 Draw.io diagrams
+## Architecture
+
+FlowPilot is split into separate programs. The **engine** is the only component that schedules, starts or stops
+processes and the only one that touches the database. The **GUI** and **`flowpilotctl`** are clients: every action
+they offer is a request to the engine.
+
+```mermaid
+flowchart LR
+    subgraph Clients
+        GUI["flowpilot-gui<br/>GTK4 desktop app<br/>(app/gui)"]
+        CTL["flowpilotctl<br/>scriptable CLI client<br/>(tools)"]
+    end
+
+    subgraph Engine["flowpilot-engine (one process, one thread, one poll() loop)"]
+        IPC["IPC server<br/>engine/ipc"]
+        SCHED["Scheduler + state machine<br/>engine/scheduler"]
+        GRAPH["Graph algorithms<br/>engine/core"]
+        PROC["Process layer<br/>engine/process"]
+        MON["/proc monitoring<br/>engine/monitoring"]
+        DB["Persistence<br/>engine/database"]
+    end
+
+    RUN["fp-run<br/>Project 71 Command Runner<br/>(tools)"]
+    KIDS[["Child processes<br/>(one process group per task)"]]
+    SQL[("SQLite3<br/>flowpilot.db")]
+
+    GUI <-->|"Unix domain socket<br/>length-framed JSON v1"| IPC
+    CTL <-->|"Unix domain socket"| IPC
+    IPC --> SCHED
+    SCHED --> GRAPH
+    SCHED --> PROC
+    PROC -->|"fork / execvpe / wait4"| KIDS
+    MON -->|"reads /proc/&lt;pid&gt;/stat"| KIDS
+    SCHED --> DB
+    DB --> SQL
+    RUN -->|"uses engine/process directly"| KIDS
 ```
 
----
+| Program | Role |
+|---|---|
+| `flowpilot-engine` | Supervision daemon. A single-threaded `poll()` loop watches the listening socket, client sockets, child stdout/stderr pipes and a `signalfd` (`SIGCHLD`, `SIGTERM`, `SIGINT`). Timers (timeouts, kill grace, retry delays, metric sampling) are folded into the `poll()` timeout. |
+| `flowpilot-gui` | GTK4 application. Starts the engine in the background if it is not already listening, then talks to it over a non-blocking socket watched by the GLib main loop. Never forks or runs tasks itself. |
+| `flowpilotctl` | Command-line client for automation, benchmarking and the end-to-end tests. |
+| `fp-run` | The original Project 71 command runner: runs one program with optional output capture and a monotonic timeout. |
 
-## Prerequisites (Ubuntu Linux / WSL2 Ubuntu)
+All four programs link the static library `flowpilot_core` (everything under `shared/` and `engine/*/`).
+There are no threads in the code base. Module boundaries and the dependency rule are described in
+[`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md).
+
+### Technologies
+
+| Category | Technology |
+|---|---|
+| Language | C17 (`-std=c17`, extensions off), strict warnings with `-Werror` |
+| Operating system interfaces | POSIX / Linux: `fork`, `execvpe`, `wait4`, `pipe2`, `dup2`, `setpgid`, `kill`, `poll`, `signalfd`, `setrlimit`, `prctl`, `/proc` |
+| GUI | GTK4, GLib/GIO, Cairo |
+| Data and messages | JSON-GLib, SQLite3 |
+| Build | CMake (≥ 3.20), Ninja, `pkg-config`, CMake presets |
+| Testing and analysis | Check (C unit tests), CTest, Valgrind, AddressSanitizer + UBSan, `clang-format` gate, Xvfb for GUI smoke tests |
+| Diagrams | draw.io (13 editable `.drawio` diagrams) |
+
+## How the GUI communicates with the engine
+
+The GUI and the engine exchange JSON messages over a Unix domain socket (`SOCK_STREAM`).
+
+- **Framing:** every message is a 4-byte big-endian length followed by that many bytes of UTF-8 JSON, at most 1 MiB
+  (`FP_MAX_FRAME`). Partial reads and writes are handled on both sides.
+- **Envelope:** `{"protocol_version":1, "request_id":42, "message_type":"LIST_WORKFLOWS", "payload":{}}`.
+  Responses carry the same `request_id` and either `{"ok":true,"data":…}` or `{"ok":false,"error":{code,message}}`.
+- **Requests:** 24 message types, for example `CREATE_WORKFLOW`, `VALIDATE_WORKFLOW`, `RUN_WORKFLOW`,
+  `CANCEL_WORKFLOW`, `RUN_COMMAND`, `GET_TASK_LOGS`, `GET_PROCESS_METRICS`, `GET_SETTINGS` and `SHUTDOWN_ENGINE`.
+- **Events:** clients `SUBSCRIBE` to topics (state, logs, metrics, optionally for one execution) and receive events
+  such as `task_state`, `task_log`, `task_metrics`, `execution_started`, `execution_finished` and
+  `workflows_changed`, so the screens update live without polling.
+- **Access control:** the socket directory is `0700`, the socket `0600`, and the engine checks the peer's UID with
+  `SO_PEERCRED` on every connection.
+- **Socket path:** `$FLOWPILOT_SOCKET`, otherwise `$XDG_RUNTIME_DIR/flowpilot/engine.sock`, otherwise
+  `/tmp/flowpilot-<uid>/engine.sock` (override with `--socket PATH`).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant G as flowpilot-gui
+    participant E as flowpilot-engine
+    participant P as Task processes
+    participant D as SQLite
+    G->>E: RUN_WORKFLOW {workflow_id}
+    E->>E: validate DAG (Kahn) and build the scheduler
+    E->>D: insert execution and task rows
+    E-->>G: RESPONSE {execution_id}
+    loop while tasks remain
+        E->>P: fork / execvpe ready tasks (highest priority first)
+        P-->>E: stdout / stderr lines, exit status (SIGCHLD via signalfd)
+        E->>D: store logs, attempts, states, resource samples
+        E-->>G: EVENT task_state / task_log
+    end
+    E-->>G: EVENT execution_finished {status, summary}
+```
+
+The full protocol (every request, payload, response and error code) is specified in
+[`docs/architecture/IPC_PROTOCOL.md`](docs/architecture/IPC_PROTOCOL.md).
+
+## Workflow execution and dependency management
+
+A workflow is a JSON document: a name, a failure policy, a concurrency limit and a list of tasks. Each task names an
+executable, its arguments, and the tasks it depends on. This is part of
+[`examples/demo_pipeline.json`](examples/demo_pipeline.json), a four-task "diamond":
+
+```json
+{
+  "name": "Linux System Inspection & Build Verification",
+  "failure_policy": "SKIP_DEPENDENTS",
+  "max_concurrency": 3,
+  "tasks": [
+    { "id": "kernel_info",  "executable": "/bin/uname", "args": ["-a"], "priority": 10, "estimated_ms": 50,  "depends_on": [] },
+    { "id": "branch_cpu",   "executable": "/bin/sh",    "priority": 8,  "estimated_ms": 200, "depends_on": ["kernel_info"] },
+    { "id": "branch_mem",   "executable": "/bin/sh",    "priority": 6,  "estimated_ms": 200, "depends_on": ["kernel_info"] },
+    { "id": "final_report", "executable": "/bin/echo",  "priority": 10, "estimated_ms": 50,  "depends_on": ["branch_cpu", "branch_mem"] }
+  ]
+}
+```
+<sub>Abridged: the real file also sets arguments, working directories, environment, timeouts, retries and designer positions.</sub>
+
+```mermaid
+flowchart LR
+    kernel_info --> branch_cpu --> final_report
+    kernel_info --> branch_mem --> final_report
+```
+
+1. **Validate.** The workflow is checked (task IDs, limits, absolute working directories, retries, self-dependencies
+   and dependencies on missing tasks), a graph is built with one edge `dependency → task`, and Kahn's algorithm either
+   produces an order or reports the cycle.
+2. **Schedule.** Tasks with no unfinished dependencies become `READY` and enter a priority queue.
+3. **Run.** The engine starts ready tasks while concurrency allows, captures their output and samples their resources.
+4. **Release dependents.** When a task succeeds, each dependent's remaining-dependency count drops by one; at zero it
+   becomes `READY`.
+5. **Handle failure.** A failed task is retried if it has retries left; otherwise the workflow's failure policy decides
+   what happens to the rest.
+
+## Graph algorithms
+
+Both algorithms live in [`engine/core/graph.c`](engine/core/graph.c) and run on an adjacency-list graph
+(`fp_graph`, declared in [`include/flowpilot/graph.h`](include/flowpilot/graph.h)).
+
+### Kahn's topological sort with cycle detection
+
+| | |
+|---|---|
+| **Purpose** | Reject workflows whose dependencies form a cycle, and give a valid execution order |
+| **Functions** | `kahn()`, `fp_graph_toposort()`, `fp_graph_find_cycle()`, `fp_workflow_check()` |
+| **How it works** | Count each task's in-degree, queue every task with in-degree 0, repeatedly remove a task and decrement its successors' in-degrees, queuing those that reach 0. If fewer than *V* tasks were emitted, the rest contain a cycle, which `fp_graph_find_cycle()` reconstructs by walking predecessors among the remaining tasks |
+| **Complexity** | O(V + E) time, O(V) extra space |
+| **Used by** | Workflow create/update/validate in the engine, the scheduler at the start of every run, and the Designer's live validation banner |
+
+The scheduler applies the same rule incrementally at run time ([`engine/scheduler/scheduler.c`](engine/scheduler/scheduler.c)):
+a dependent's in-degree is decremented only when its dependency **succeeds**, and ready tasks are kept in a
+binary max-heap (`fp_pq` in [`engine/core/queue.c`](engine/core/queue.c)) ordered by priority with first-in-first-out
+tie-breaking.
+
+### Critical path (longest path in a DAG by dynamic programming)
+
+| | |
+|---|---|
+| **Purpose** | Estimate the shortest possible run time of a workflow and show its bottleneck chain |
+| **Function** | `fp_graph_critical_path()` |
+| **How it works** | Walk the tasks in topological order. `best[v]` holds the heaviest chain of `estimated_ms` ending at `v` and `prev[v]` remembers where it came from; for every edge `u → v`, keep `best[u] + dur[v]` if it is larger. The largest `best[]` is the critical-path length, and `prev[]` rebuilds the chain |
+| **Complexity** | O(V + E) time, O(V) extra space |
+| **Used by** | `VALIDATE_WORKFLOW` responses (`critical_path: {ids, estimated_ms}`) and the Designer, which highlights the chain in green |
+
+For the demo diamond the critical path is `kernel_info → branch_cpu → final_report` = 50 + 200 + 50 = **300 ms**, as
+shown in the Designer screenshot above. It is an estimate from user-supplied durations: actual run time also depends
+on concurrency, system load and retries. More detail, including the hash table and the priority queue, is in
+[`docs/algorithms/ALGORITHMS_AND_DATA_STRUCTURES.md`](docs/algorithms/ALGORITHMS_AND_DATA_STRUCTURES.md).
+
+## Scheduler and task states
+
+Every task moves through a 10-state machine. The only allowed transitions are defined in one place,
+`fp_task_transition_ok()` in [`shared/models/taskstate.c`](shared/models/taskstate.c).
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING
+    PENDING --> READY
+    PENDING --> SKIPPED
+    PENDING --> CANCELLED
+    READY --> STARTING
+    READY --> SKIPPED
+    READY --> CANCELLED
+    STARTING --> RUNNING
+    STARTING --> FAILED
+    STARTING --> RETRY_WAIT
+    STARTING --> CANCELLED
+    RUNNING --> SUCCEEDED
+    RUNNING --> FAILED
+    RUNNING --> TIMED_OUT
+    RUNNING --> RETRY_WAIT
+    RUNNING --> CANCELLED
+    RETRY_WAIT --> READY
+    RETRY_WAIT --> CANCELLED
+    SUCCEEDED --> [*]
+    FAILED --> [*]
+    TIMED_OUT --> [*]
+    SKIPPED --> [*]
+    CANCELLED --> [*]
+```
+
+- **Concurrency:** each workflow has a `max_concurrency` (1–64), and the engine applies a global
+  "maximum concurrent processes" setting across all executions.
+- **Priority:** among ready tasks, the highest `priority` starts first; equal priorities start in the order they
+  became ready.
+- **Timeouts:** a task that exceeds `timeout_ms` is stopped (`SIGTERM` to its process group, `SIGKILL` after the
+  kill grace period) and ends `TIMED_OUT` once its retries are used up.
+- **Cancellation:** `CANCEL_WORKFLOW` stops running tasks the same way and marks unstarted tasks `CANCELLED`.
+
+## Retries and failure policies
+
+**Retries come first, under every policy.** A task runs at most `1 + retries` times (`retries` ≤ 10). The wait before
+the next attempt is `retry_delay_ms`; with `backoff` enabled it doubles after each attempt, capped at 5 minutes.
+Deterministic start failures (missing executable, permission denied, invalid working directory) are not retried;
+transient resource errors such as a failed `pipe` or `fork` may be.
+
+When a task has failed and has no retries left, the workflow's failure policy decides what happens next:
+
+| Policy | Effect |
+|---|---|
+| `STOP_WORKFLOW` | Unfinished tasks are cancelled and running tasks are asked to stop. |
+| `SKIP_DEPENDENTS` *(default)* | Only tasks that depend on the failed task, directly or indirectly, are skipped (`DEPENDENCY_FAILED`). Independent branches keep running. |
+| `CONTINUE_INDEPENDENT` | Like `SKIP_DEPENDENTS`, and unstarted tasks whose every dependent was skipped are also pruned (`PRUNED`), because they can no longer affect the outcome. |
+
+A task marked `allow_failure` triggers no policy action and no pruning (its dependents are still skipped), and it is
+counted as a tolerated failure. `RETRY_THEN_APPLY_POLICY` and `CONTINUE_INDEPENDENT_TASKS` are accepted only as legacy
+input aliases, not as extra policies. [`examples/failure_retry_demo.json`](examples/failure_retry_demo.json) shows a
+task that is attempted three times with backoff, fails, has its dependent skipped, while an independent task still
+succeeds.
+
+## Database and persistence
+
+The engine stores everything in one SQLite3 database ([`engine/database/db.c`](engine/database/db.c)).
+
+| Table | Contents |
+|---|---|
+| `workflows`, `tasks`, `dependencies` | Workflow definitions, including designer positions |
+| `executions`, `task_executions`, `execution_attempts` | Every run, every task's final state and every attempt with exit code or signal |
+| `logs` | Captured stdout/stderr lines with timestamps and attempt numbers |
+| `resource_samples` | CPU %, RSS and VSZ samples per task |
+| `settings` | Engine settings edited from the Settings screen |
+
+- **Schema version 4**, tracked in `PRAGMA user_version`; migrations run step by step, each in its own transaction.
+- `journal_mode=WAL`, `foreign_keys=ON`, `CHECK` constraints, and parameterized statements only.
+- **Crash recovery:** on start-up, executions left `RUNNING` are marked `INTERRUPTED` and their unfinished tasks
+  `CANCELLED` with the reason "engine restarted".
+- **Bounded storage:** per-task output limit (default 1 MiB), at most 2000 resource samples per task, and optional
+  history retention in days.
+- **Location:** `--db PATH`, otherwise `$FLOWPILOT_DB`, otherwise `$XDG_DATA_HOME/flowpilot/flowpilot.db`, otherwise
+  `~/.local/share/flowpilot/flowpilot.db` (see `default_db_path()` in [`engine/engine.c`](engine/engine.c)).
+
+The schema and its migrations are documented in [`docs/database/SCHEMA.md`](docs/database/SCHEMA.md).
+
+## Getting started
+
+### Prerequisites
+
+FlowPilot targets Linux (it uses `signalfd`, `pipe2`, `/proc` and `prctl`). It was built and tested on
+Ubuntu 24.04 under WSL2.
 
 ```bash
 sudo apt update
@@ -75,62 +349,69 @@ sudo apt install -y build-essential gdb valgrind strace cmake ninja-build pkg-co
   libgtk-4-dev libglib2.0-dev libjson-glib-dev libsqlite3-dev check clang-format \
   xvfb python3
 ```
-`xvfb` (virtual X display) is only needed for the GUI smoke test and the GUI verification scripts; `python3` is only needed for `scripts/gui_mouse_test.sh` and `scripts/gen_drawio_diagrams.py`. Without `xvfb` the GUI smoke test reports itself as skipped.
 
-Verify your environment at any time:
+`xvfb` is needed only for the GUI smoke test and the GUI verification scripts, and `python3` only for
+`scripts/gui_mouse_test.sh` and `scripts/gen_drawio_diagrams.py`. Check your environment with:
+
 ```bash
 ./scripts/check_env.sh
 ```
 
----
-
-## Build & Test Instructions
-
-Obtain the sources (clone your team's repository, or copy the project folder), `cd` into it, then run the commands below. Out-of-tree build into `~/fp-build` (override with `FP_BUILD_DIR=/your/path`):
+### Build
 
 ```bash
-# Build all libraries, daemon, GTK4 GUI, CLI tools, and test binaries
-./scripts/build.sh
+git clone https://github.com/susanahelkessdawoud-oss/FlowPilot-.git FlowPilot
+cd FlowPilot
 
-# Build and execute all CTest suites (17 with the GUI; 16 headless): unit, integration, end-to-end, format/no-system gates, GUI smoke
-./scripts/test.sh
+./scripts/build.sh   # configure + build out of tree into ~/fp-build (override with FP_BUILD_DIR=/path)
 ```
 
-Optional verification scripts (all local, nothing is uploaded):
+The build produces `flowpilot-engine`, `flowpilot-gui`, `fp-run`, `flowpilotctl` and the test binaries.
+CMake presets are also available; their build directories are created next to the source tree, in `../build/<preset>`:
+
+| Preset | Configuration |
+|---|---|
+| `debug` | Debug build |
+| `release` | Release build |
+| `asan` | Debug build with AddressSanitizer + UndefinedBehaviorSanitizer |
+| `headless` | Debug build without the GTK4 GUI |
+
 ```bash
-./scripts/verify_valgrind.sh        # Valgrind over the suites, the live engine daemon and a GUI smoke run
-./scripts/gui_screenshots.sh ~/fp-build /tmp/fp-shots   # render all 10 GUI screens from a live engine to PNG (Xvfb)
-./scripts/gui_mouse_test.sh ~/fp-build                  # real X pointer events: drag a node, click-to-connect, Save (Xvfb)
-python3 scripts/gen_drawio_diagrams.py                  # regenerate docs/diagrams/*.drawio
+cmake --preset release && cmake --build --preset release && ctest --preset release
 ```
 
-Run the real-process concurrency benchmark (`max_concurrency` = 1, 2, 4, 8):
+CMake options: `FP_WERROR` (default `ON`), `FP_BUILD_GUI` (default `ON`; skipped with a warning if GTK4 is missing)
+and `FP_SANITIZE` (default `OFF`).
+
+### Install (optional)
+
 ```bash
-./scripts/benchmark_concurrency.sh
+cmake --install ~/fp-build --prefix ~/.local
 ```
 
----
+This installs the four programs into `~/.local/bin`, the application icons into `~/.local/share/icons/hicolor/` and
+the desktop entry `org.flowpilot.Desktop.desktop` into `~/.local/share/applications/`.
 
 ## Running FlowPilot
 
-### 1. Desktop Application (GTK4 GUI + Auto-Started Engine)
+### Desktop application
+
 ```bash
 ~/fp-build/flowpilot-gui
 ```
-*(If `flowpilot-engine` is not yet listening on `$XDG_RUNTIME_DIR/flowpilot/engine.sock`, `flowpilot-gui` automatically spawns it in the background and connects over Unix Domain Sockets. Click **Workflows → Load Demo Pipeline → ▶ Run** to execute a real diamond workflow immediately.)*
 
-**Application icon.** GTK4 looks the window/taskbar icon up by name (`org.flowpilot.Desktop`) in the icon theme. A build run from its build tree finds the icons in `assets/icons/` automatically. For a desktop launcher entry, install the files: `cmake --install ~/fp-build --prefix ~/.local` puts the binaries in `~/.local/bin`, the icons in `~/.local/share/icons/hicolor/` and `org.flowpilot.Desktop.desktop` in `~/.local/share/applications/`. Whether a given desktop shell displays the icon in its taskbar depends on that shell reading the installed `.desktop` file.
+If no engine is listening yet, the GUI starts `flowpilot-engine` in the background and connects to it.
+Open **Workflows → Load Demo Pipeline → ▶ Run** to execute the diamond workflow.
 
-### 2. Original Project 71 Command Runner (`fp-run`)
+### Original Project 71 command runner
+
 ```bash
-# Direct inherited stdio execution
 ~/fp-build/fp-run -- /bin/uname -a
-
-# Separate stdout/stderr capture + 500 ms monotonic timeout
 ~/fp-build/fp-run --capture --timeout-ms 500 -- /bin/sh -c "echo out; echo err >&2"
 ```
 
-### 3. Headless Daemon + `flowpilotctl` CLI
+### Headless engine and `flowpilotctl`
+
 ```bash
 ~/fp-build/flowpilot-engine &
 ~/fp-build/flowpilotctl status
@@ -141,87 +422,110 @@ Run the real-process concurrency benchmark (`max_concurrency` = 1, 2, 4, 8):
 ~/fp-build/flowpilotctl shutdown
 ```
 
----
+## Testing and verification
 
-## Status notes (open items that need the team, not code)
-- **Licence:** the `LICENSE` file contains MIT text from the original project scaffolding. No team decision about the licence is recorded; confirm or replace it before submission.
-- **Team and repository details:** member names, student IDs and groups are listed in the Team section above. GitHub handles, individual contributions and any repository location are intentionally not filled in (`docs/team/RESPONSIBILITY_MATRIX.md`).
-- **TA questions Q-1..Q-20** (`docs/phase00/TA_APPROVAL_QUESTIONS.md`, `docs/audit/COURSE_PROJECT_ALIGNMENT.md`) are unanswered; the unavailable `System Design Lab Curriculum-2.pdf` is recorded as such.
+```bash
+./scripts/test.sh   # builds, then runs every CTest suite
+```
 
----
+| Suite type | Suites | Check test cases |
+|---|---|---|
+| Unit (Check) | `test_graph`, `test_hashtable`, `test_model`, `test_policies`, `test_protocol`, `test_scheduler`, `test_taskstate`, `test_version` | 103 |
+| Integration (Check, real processes, sockets and SQLite) | `test_db`, `test_engine`, `test_ipc`, `test_process`, `test_procmon` | 111 |
+| End-to-end | `e2e_full_system` (CLI + daemon + restart persistence) | — |
+| Quality gates | `gate_format` (`clang-format`), `gate_no_system` (no `system()` / `popen()`) | — |
+| GUI | `gui_smoke` (launches the GTK4 GUI under Xvfb) | — |
 
-## Project Summary (for readers who have never seen FlowPilot)
+**Results recorded in the final audit** (Ubuntu 24.04.5 on WSL2, GCC 13.3, raw output in
+[`docs/Final_Audit/evidence/`](docs/Final_Audit/evidence)):
 
-**Course / assignment:** CSC4041 Systems Programming, Project 71 "Command Runner", extended into FlowPilot.
-
-**Problem.** Running one command is easy. Real jobs are chains (for example build, then test, then package) where one step needs another to finish first, and where a failed step forces a decision. FlowPilot lets you describe commands with dependencies between them, runs them as real operating-system processes in the right order, applies timeouts, retries and failure rules, and records every result in a database.
-
-**Main features (all present in the source tree).**
-- Workflows of tasks with dependencies; the dependency graph must be a DAG (cycles are rejected with Kahn's algorithm).
-- Real process execution with `fork` / `execvpe` / `wait4`, one process group per task, captured stdout and stderr, per-task timeout and resource limits.
-- Retries (attempts = 1 + retries, with optional exponential backoff), then one of exactly three failure policies: `STOP_WORKFLOW`, `CONTINUE_INDEPENDENT`, `SKIP_DEPENDENTS`.
-- Live process monitoring from `/proc/<pid>/stat` (CPU, RSS, VSZ).
-- SQLite persistence: workflows, executions, attempts, logs and settings survive an Engine restart.
-- A GTK4 GUI with 10 screens (Dashboard, Workflows, Workflow Designer, Command Runner, Execution Monitor, Process Monitor, Logs, Execution History, Settings, About) and two CLI tools.
-
-**Architecture.** Two separate programs. `flowpilot-gui` (GTK4) never runs tasks. `flowpilot-engine` is a single-threaded daemon built around one `poll()` loop; it owns scheduling, processes and the database. They exchange length-prefixed JSON messages (4-byte big-endian length, max 1 MiB) over a Unix domain socket. There are no threads in the code base.
-
-**Technologies.** C17, Linux/POSIX, GTK4, GLib/GIO, JSON-GLib, SQLite3, CMake, Ninja, Check (unit tests), Unix domain sockets.
-
-### Where things are stored
-- **Socket:** `$FLOWPILOT_SOCKET` if set, otherwise `$XDG_RUNTIME_DIR/flowpilot/engine.sock`, otherwise `/tmp/flowpilot-<uid>/engine.sock` (see `fp_ipc_default_path` in `engine/ipc/server.c`). Override with `--socket PATH`.
-- **Database:** `--db PATH`, otherwise `$XDG_DATA_HOME/flowpilot/flowpilot.db` or `./flowpilot.db` (see `include/flowpilot/engine.h`). The schema is created and migrated automatically when the Engine starts.
-
-### Example workflow
-`examples/demo_pipeline.json` is a four-task diamond: `kernel_info` runs first, `branch_cpu` and `branch_mem` run in parallel, and `final_report` waits for both. `examples/failure_retry_demo.json` shows retries and the `SKIP_DEPENDENTS` policy: `flaky_step` (`/bin/false`, 2 retries) is attempted 3 times and fails, its dependent task is skipped, and an independent task still succeeds.
-
-### Failure policies (exactly three)
-| Policy | What happens after a task has failed and its retries are used up |
+| Check | Result |
 |---|---|
-| `STOP_WORKFLOW` | Tasks that have not finished are cancelled; running tasks are asked to stop |
-| `SKIP_DEPENDENTS` (default) | Only tasks that depend (directly or indirectly) on the failed task are skipped |
-| `CONTINUE_INDEPENDENT` | Like skipping dependents, and tasks that can no longer matter are also pruned |
+| Builds (Debug, Release, Headless, ASan + UBSan) with `-Werror` | 0 warnings |
+| CTest | 17/17 Debug · 17/17 Release · 16/16 Headless · 17/17 ASan + UBSan |
+| Check test cases | 214 passed, 0 failed |
+| Valgrind (9 suites, the live engine daemon and a GUI launch) | 0 errors, 0 bytes definitely or indirectly lost |
 
-Retries are always applied before the policy. A task marked `allow_failure` triggers no policy action. The input name `RETRY_THEN_APPLY_POLICY` is only a legacy alias, not a fourth policy.
+Concurrency benchmark ([`scripts/benchmark_concurrency.sh`](scripts/benchmark_concurrency.sh), real processes):
 
-### Known limitations (stated honestly)
-- Linux only (uses `signalfd`, `pipe2`, `/proc`, `prctl`); one machine; one Engine thread.
-- Resource limits (`setrlimit`) limit a process but are not a security sandbox.
-- CPU percentage is per core (100 % = one full core), not normalised.
-- When the Engine itself is killed, only direct children are covered by `PDEATHSIG`.
+| `max_concurrency` | 1 | 2 | 4 | 8 |
+|---|---|---|---|---|
+| Measured duration | 2020 ms | 1009 ms | 508 ms | 257 ms |
+
+The GUI was exercised by scripted tests (`gui_smoke`, `scripts/gui_mouse_test.sh`, screenshot capture); a manual
+click-through by a person and screen-reader behaviour were not part of the audit. Details are in
+[`docs/testing/TESTING_AND_BENCHMARKS.md`](docs/testing/TESTING_AND_BENCHMARKS.md) and the
+[final audit report](docs/Final_Audit/FINAL_AUDIT_REPORT.md).
+
+## Project structure
+
+```text
+FlowPilot/
+├── app/gui/              GTK4 desktop application: 10 screens, Cairo workflow designer, theming, IPC client
+├── engine/
+│   ├── main.c, engine.c  Engine entry point, poll() event loop, request handling
+│   ├── core/             Adjacency-list DAG, Kahn topological sort, critical path, FIFO and priority queues
+│   ├── scheduler/        Readiness, concurrency, retries, failure policies
+│   ├── process/          fork / execvpe / wait, CLOEXEC error pipe, output capture, process groups
+│   ├── monitoring/       /proc/<pid>/stat CPU % and memory sampling
+│   ├── ipc/              Unix domain socket server (length-framed JSON v1)
+│   └── database/         SQLite schema, migrations, crash recovery
+├── shared/
+│   ├── models/           Workflow and task model, JSON mapping, FNV-1a hash table, task state machine
+│   ├── protocol/         Message framing, envelopes, client library
+│   └── utilities/        Monotonic time, growable buffers, string helpers
+├── include/flowpilot/    Public module headers and ownership contracts
+├── tools/                fp-run (Project 71 command runner) and flowpilotctl (engine CLI)
+├── tests/                unit/, integration/, end_to_end/, helpers/, fixtures/
+├── examples/             Ready-to-run workflows (diamond DAG, failure and retry demo)
+├── scripts/              Build, test, environment check, benchmark, Valgrind, GUI and diagram scripts
+├── assets/               Application logo, icons (hicolor theme) and desktop entry
+├── design-system/        GUI design system (colour tokens, components), sourced from app/gui
+├── docs/                 Architecture, protocol, database, algorithms, testing, diagrams, reports, audits
+├── CMakeLists.txt        Build definition (C17, strict warnings, core library + 4 executables + tests)
+└── CMakePresets.json     debug / release / asan / headless presets
+```
+
+## Documentation
+
+Start at the **[documentation index](docs/README.md)**. The most useful entry points:
+
+| Topic | Document |
+|---|---|
+| System architecture | [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) |
+| IPC protocol v1 | [`docs/architecture/IPC_PROTOCOL.md`](docs/architecture/IPC_PROTOCOL.md) |
+| System calls and `/proc` monitoring | [`docs/architecture/SYSTEM_CALLS_AND_MONITORING.md`](docs/architecture/SYSTEM_CALLS_AND_MONITORING.md) |
+| Algorithms and data structures | [`docs/algorithms/ALGORITHMS_AND_DATA_STRUCTURES.md`](docs/algorithms/ALGORITHMS_AND_DATA_STRUCTURES.md) |
+| Database schema and migrations | [`docs/database/SCHEMA.md`](docs/database/SCHEMA.md) |
+| Testing, Valgrind and benchmarks | [`docs/testing/TESTING_AND_BENCHMARKS.md`](docs/testing/TESTING_AND_BENCHMARKS.md) |
+| Security and limitations | [`docs/security/SECURITY_AND_LIMITATIONS.md`](docs/security/SECURITY_AND_LIMITATIONS.md) |
+| UML and architecture diagrams (draw.io) | [`docs/diagrams/`](docs/diagrams) |
+| Project report (DOCX and PDF) | [`docs/Project_Report/`](docs/Project_Report) |
+| Final audit report and evidence | [`docs/Final_Audit/`](docs/Final_Audit) |
+
+## Known limitations
+
+- Linux only (`signalfd`, `pipe2`, `/proc`, `prctl`); one machine; one engine thread.
+- Resource limits (`setrlimit`) restrain a process but are **not** a security sandbox: tasks run with the user's
+  normal permissions.
+- CPU percentage is per core (100 % = one full core) and covers the task's main process, not its grandchildren.
+- If the engine itself is killed, only its direct children are covered by `PR_SET_PDEATHSIG`.
 - The History screen loads at most 500 rows and filters them in the GUI.
-- Not tested: screen-reader (Orca) behaviour; the draw.io diagrams were checked only as valid XML files, not visually.
-- GUI click sequences were exercised by scripted tests (`gui_smoke`, `gui_mouse_test`), not by a human tester in this package.
+- The critical path is an estimate based on user-supplied `estimated_ms` values.
+- Screen-reader behaviour was not tested, and the draw.io diagrams were validated as XML, not visually.
 
-### Team contribution (to be completed by the team)
-> **Not recorded:** member names, student IDs and groups are in the Team section at the top of this file. Individual contributions and GitHub handles were not provided and have intentionally not been invented; fill in `docs/team/RESPONSIBILITY_MATRIX.md` when they are known. A proposed file-ownership plan for a five-person GitHub upload is in `Team_GitHub_Distribution/` (a planning document, not proof of who wrote what).
+## Team
 
-### Summary and Study Guide
-`docs/Summary_and_Study_Guide/` contains seven study PDFs (technical guide, viva question bank, presentation and demo guide, quick-revision cheat sheet, the project explanation supplement, the function-by-function code walkthrough, and the viva supplement) and a README that explains the order in which to read them.
+Developed by a team of five students for **CSC4041 Systems Programming** (Project 71, *Command Runner*, extended).
 
-### Academic submission documents
-`docs/Academic_Submission/` contains the completed IEEE-style conference paper (`FlowPilot_Conference_Template.docx`) and the completed course project sheet (`FlowPilot_Project_Template.docx`).
+| Student | Group |
+|---|---|
+| Susanah Elkess Dawoud Abdelmalak | F1 |
+| Marwan Waheed | F1 |
+| Judy Ayman Melouk | F1 |
+| Thomas Fekry | F1 |
+| Alamir Fahd | E1 |
 
----
+## License
 
-## Documentation Index
-
-- **Phase 00 Scope & Requirements:** `docs/phase00/REQUIREMENTS.md`, `FEATURE_MATRIX.md`, `ACCEPTANCE_CRITERIA.md`, `RISKS.md`, `TA_APPROVAL_QUESTIONS.md`
-- **System Architecture:** `docs/architecture/ARCHITECTURE.md`
-- **IPC Protocol v1 Specification:** `docs/architecture/IPC_PROTOCOL.md`
-- **POSIX System Calls & `/proc` Monitoring:** `docs/architecture/SYSTEM_CALLS_AND_MONITORING.md`
-- **Algorithms & Data Structures:** `docs/algorithms/ALGORITHMS_AND_DATA_STRUCTURES.md`
-- **SQLite3 Database Schema & Migrations:** `docs/database/SCHEMA.md`
-- **Testing, Valgrind & Concurrency Benchmarks:** `docs/testing/TESTING_AND_BENCHMARKS.md`
-- **Security & Limitations:** `docs/security/SECURITY_AND_LIMITATIONS.md`
-- **Editable Draw.io Diagrams (13 diagrams, incl. Object and Communication diagrams):** `docs/diagrams/*.drawio`
-- **Design Patterns:** `docs/architecture/DESIGN_PATTERNS.md`
-- **Requirements Traceability / Audit:** `docs/audit/REQUIREMENTS_AUDIT.md`, `docs/audit/FINAL_EXECUTION_TRACKER.md`, `docs/audit/FINAL_PROJECT_COMPLETION_REPORT.md`
-- **Presentation Outline & Viva Q&A:** `docs/PRESENTATION_AND_VIVA.md`
-- **Team Git Workflow & Ownership:** `CONTRIBUTING.md`, `docs/team/TEAM_WORKFLOW.md`, `docs/team/RESPONSIBILITY_MATRIX.md`
-- **Study material (7 PDFs):** `docs/Summary_and_Study_Guide/`
-- **Standalone Project Report (DOCX + PDF):** `docs/Project_Report/`
-- **GUI Demonstration Guide (PDF):** `docs/GUI_Demonstration_Guide/`
-- **Final audit report and test evidence:** `docs/Final_Audit/`
-- **Academic submission documents:** `docs/Academic_Submission/`
-- **GitHub file-distribution plan (planning only):** `Team_GitHub_Distribution/`
+Released under the MIT License. See [`LICENSE`](LICENSE).
