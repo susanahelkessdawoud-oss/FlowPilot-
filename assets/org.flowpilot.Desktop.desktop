@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=FlowPilot
+GenericName=Workflow Manager
+Comment=Dependency-aware process workflow manager for Linux
+Exec=flowpilot-gui
+Icon=org.flowpilot.Desktop
+Terminal=false
+Categories=Development;Utility;
+StartupWMClass=org.flowpilot.Desktop

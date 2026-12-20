@@ -1,0 +1,23 @@
+gui exit=0
+[script] window 1520x920
+gui exit=0
+[script] window 1280x800
+gui exit=0
+[script] window 1024x768
+gui exit=0
+gui exit=0
+[script] focus: GtkButton visible=1 window_active=1 focus_visible=1 label=/bin/true exits with status 0 — runs /bin/true
+[script] focus: GtkButton visible=1 window_active=1 focus_visible=1 label=/bin/false exits with status 1 — runs /bin/false
+gui exit=0
+gui exit=0
+gui exit=0
+gui exit=0
+gui exit=0
+[script] focus: GtkButton visible=1 window_active=1 focus_visible=1 label=/bin/true exits with status 0 — runs /bin/true
+[script] focus: GtkButton visible=1 window_active=1 focus_visible=1 label=/bin/false exits with status 1 — runs /bin/false
+gui exit=0
+gui exit=0
+gui exit=0
+gui exit=0
+gui exit=0
+CAPTURE-DONE

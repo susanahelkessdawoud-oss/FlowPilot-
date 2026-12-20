@@ -1,0 +1,92 @@
+M1 test-first evidence: RED run (new/edited tests against the UNCHANGED old behaviour)
+Date: 2026-12-10T18:48:00+02:00. Build: Debug, strict flags, -Werror. Only header fields + stub functions
+(model.h, scheduler.h, db.h; no behaviour) were added so the tests compile.
+
+######## test_taskstate: 50%: Checks: 6, Failures: 3, Errors: 0
+unit/test_taskstate.c:42:F:core:test_illegal_transitions:0: Assertion '!fp_task_transition_ok(FP_TS_TIMED_OUT, FP_TS_RETRY_WAIT)' failed
+unit/test_taskstate.c:65:F:core:test_terminal_states_have_no_exits:0: Assertion '!fp_task_transition_ok((fp_task_state)a, (fp_task_state)b)' failed
+unit/test_taskstate.c:89:F:core:test_exhaustive_transition_matrix:0: TIMED_OUT -> RETRY_WAIT should be rejected
+
+######## test_scheduler: 75%: Checks: 20, Failures: 5, Errors: 0
+unit/test_scheduler.c:239:F:core:test_continue_independent_policy_skips_dependents:0: Assertion '(fp_sched_task((s), (1))->state) == FP_TS_SKIPPED' failed: (fp_sched_task((s), (1))->state) == 7, FP_TS_SKIPPED == 8
+unit/test_scheduler.c:285:F:core:test_retries_are_honoured_under_every_policy_not_only_a_retry_policy:0: Assertion '(fp_sched_task((s), (0))->state) == FP_TS_RETRY_WAIT' failed: (fp_sched_task((s), (0))->state) == 6, FP_TS_RETRY_WAIT == 4
+unit/test_scheduler.c:304:F:core:test_retry_with_backoff_then_exhaustion:0: Assertion '(fp_sched_task((s), (0))->state) == FP_TS_RETRY_WAIT' failed: (fp_sched_task((s), (0))->state) == 6, FP_TS_RETRY_WAIT == 4
+unit/test_scheduler.c:334:F:core:test_retry_then_success_releases_dependents:0: Assertion '(fp_sched_task((s), (0))->state) == FP_TS_RETRY_WAIT' failed: (fp_sched_task((s), (0))->state) == 6, FP_TS_RETRY_WAIT == 4
+unit/test_scheduler.c:378:F:core:test_timeout_with_retry_goes_through_retry_wait_and_ends_timed_out:0: Assertion '(fp_sched_task((s), (0))->state) == FP_TS_RETRY_WAIT' failed: (fp_sched_task((s), (0))->state) == 9, FP_TS_RETRY_WAIT == 4
+
+######## test_policies: 21%: Checks: 37, Failures: 29, Errors: 0
+unit/test_policies.c:209:F:m1:test_FP_S4_stop_fires_only_after_retries_are_exhausted:0: Assertion '(fp_sched_task((s), ix((w), ("Y")))->state) == FP_TS_RETRY_WAIT' failed: (fp_sched_task((s), ix((w), ("Y")))->state) == 6, FP_TS_RETRY_WAIT == 4
+unit/test_policies.c:257:F:m1:test_transient_spawn_error_is_retried:0: Assertion '(fp_sched_task((s), ix((w), ("M")))->state) == FP_TS_RETRY_WAIT' failed: (fp_sched_task((s), ix((w), ("M")))->state) == 6, FP_TS_RETRY_WAIT == 4
+unit/test_policies.c:275:F:m1:test_FP_S7_allow_failure_does_not_stop_the_workflow:0: Assertion '!fp_sched_task((s), ix((w), ("X")))->kill_requested' failed
+unit/test_policies.c:307:F:m1:test_FP_C2_continue_prunes_orphaned_work:0: Assertion '(fp_sched_task((s), ix((w), ("D")))->state) == FP_TS_SKIPPED' failed: (fp_sched_task((s), ix((w), ("D")))->state) == 7, FP_TS_SKIPPED == 8
+unit/test_policies.c:327:F:m1:test_FP_D1_skip_dependents_lets_orphaned_work_run:0: Assertion 'fp_sched_task((s), ix((w), ("D")))->skip_reason == FP_SKIP_DEPENDENCY_FAILED' failed: fp_sched_task((s), ix((w), ("D")))->skip_reason == 0, FP_SKIP_DEPENDENCY_FAILED 
+unit/test_policies.c:361:F:m1:test_FP_C1_independent_chain_continues_and_dependents_are_skipped:0: Assertion '(fp_sched_task((s), ix((w), ("B")))->state) == FP_TS_SKIPPED' failed: (fp_sched_task((s), ix((w), ("B")))->state) == 7, FP_TS_SKIPPED == 8
+unit/test_policies.c:383:F:m1:test_FP_C3_inflight_work_is_never_pruned:0: Assertion '(fp_sched_task((s), ix((w), ("D")))->state) == FP_TS_SKIPPED' failed: (fp_sched_task((s), ix((w), ("D")))->state) == 7, FP_TS_SKIPPED == 8
+unit/test_policies.c:400:F:m1:test_FP_C4_multi_level_pruning:0: Assertion '(fp_sched_task((s), ix((w), ("D")))->state) == FP_TS_SKIPPED' failed: (fp_sched_task((s), ix((w), ("D")))->state) == 7, FP_TS_SKIPPED == 8
+unit/test_policies.c:437:F:m1:test_FP_C5_shared_feeder_with_a_live_dependent_is_not_pruned:0: Assertion '(fp_sched_task((s), ix((w), ("P")))->state) == FP_TS_SKIPPED' failed: (fp_sched_task((s), ix((w), ("P")))->state) == 0, FP_TS_SKIPPED == 8
+unit/test_policies.c:461:F:m1:test_FP_C6_C7_C8_independent_leaf_runs_priority_kept_no_failure_no_skips:0: Assertion 'sm.skipped == 1' failed: sm.skipped == 0, 1 == 1
+unit/test_policies.c:490:F:m1:test_FP_AF1_tolerated_failure_skips_only_its_dependents:0: Assertion '(fp_sched_task((s), ix((w), ("B")))->state) == FP_TS_SKIPPED' failed: (fp_sched_task((s), ix((w), ("B")))->state) == 7, FP_TS_SKIPPED == 8
+unit/test_policies.c:513:F:m1:test_FP_AF2_tolerated_failure_never_prunes_under_any_policy:0: Assertion '(fp_sched_task((s), ix((w), ("D")))->state) == FP_TS_SKIPPED' failed: (fp_sched_task((s), ix((w), ("D")))->state) == 7, FP_TS_SKIPPED == 8
+unit/test_policies.c:535:F:m1:test_FP_AF3_tolerated_plus_fatal_failure_is_failed:0: Assertion '!fp_sched_is_stopping(s)' failed
+unit/test_policies.c:554:F:m1:test_FP_AF3b_pruning_ignores_skips_from_tolerated_failures:0: Assertion '(fp_sched_task((s), ix((w), ("U")))->state) == FP_TS_SKIPPED' failed: (fp_sched_task((s), ix((w), ("U")))->state) == 7, FP_TS_SKIPPED == 8
+unit/test_policies.c:585:F:m1:test_FP_AF4_tolerated_timeout_is_timed_out_but_not_fatal:0: Assertion '(fp_sched_task((s), ix((w), ("U")))->state) == FP_TS_SKIPPED' failed: (fp_sched_task((s), ix((w), ("U")))->state) == 7, FP_TS_SKIPPED == 8
+unit/test_policies.c:599:F:m1:test_FP_AF5_tolerance_applies_only_after_retries_are_exhausted:0: Assertion '(fp_sched_task((s), ix((w), ("T")))->state) == FP_TS_RETRY_WAIT' failed: (fp_sched_task((s), ix((w), ("T")))->state) == 6, FP_TS_RETRY_WAIT == 4
+unit/test_policies.c:627:F:m1:test_FP_AF6_AF7_tolerated_success_and_transitive_skip:0: Assertion 'fp_sched_result(s) == FP_EXEC_SUCCEEDED' failed: fp_sched_result(s) == 2, FP_EXEC_SUCCEEDED == 1
+unit/test_policies.c:656:F:m1:test_retries_are_honoured_under_every_policy:0: Assertion '(fp_sched_task((s), ix((w), ("a")))->state) == FP_TS_RETRY_WAIT' failed: (fp_sched_task((s), ix((w), ("a")))->state) == 6, FP_TS_RETRY_WAIT == 4
+unit/test_policies.c:680:F:m1:test_retry_exhaustion_applies_the_policy_and_attempts_are_bounded:0: Assertion '(int)(fp_sched_next_wakeup(s) - NOW) == (int)expect[k]' failed: (int)(fp_sched_next_wakeup(s) - NOW) == -1001, (int)expect[k] == 100
+unit/test_policies.c:702:F:m1:test_backoff_is_capped_at_five_minutes_but_fixed_delay_is_not:0: Assertion '(int)(fp_sched_next_wakeup(s) - NOW) == (int)expect[k]' failed: (int)(fp_sched_next_wakeup(s) - NOW) == -1001, (int)expect[k] == 200000
+unit/test_policies.c:724:F:m1:test_timeout_retries_go_through_retry_wait_and_end_in_timed_out:0: Assertion '(fp_sched_task((s), ix((w), ("t")))->state) == FP_TS_RETRY_WAIT' failed: (fp_sched_task((s), ix((w), ("t")))->state) == 9, FP_TS_RETRY_WAIT == 4
+unit/test_policies.c:744:F:m1:test_signal_death_is_retried_and_cancellation_is_not:0: Assertion '(fp_sched_task((s), ix((w), ("s")))->state) == FP_TS_RETRY_WAIT' failed: (fp_sched_task((s), ix((w), ("s")))->state) == 6, FP_TS_RETRY_WAIT == 4
+unit/test_policies.c:770:F:m1:test_no_retry_once_the_workflow_is_stopping_and_retry_wait_is_cancelled:0: Assertion '(fp_sched_task((s), ix((w), ("r1")))->state) == FP_TS_RETRY_WAIT' failed: (fp_sched_task((s), ix((w), ("r1")))->state) == 6, FP_TS_RETRY_WAIT ==
+unit/test_policies.c:59:F:m1:test_inherit_marker_means_no_retries_inside_the_scheduler:0: sched_new: task 'a': retries must be 0-10 and times non-negative
+unit/test_policies.c:808:F:m1:test_final_fatal_failure_then_user_cancel_is_cancelled:0: Assertion 'fp_sched_result(s) == FP_EXEC_CANCELLED' failed: fp_sched_result(s) == 2, FP_EXEC_CANCELLED == 3
+unit/test_policies.c:822:F:m1:test_final_cancel_after_completion_changes_nothing:0: Assertion 'fp_sched_result(s) == FP_EXEC_SUCCEEDED' failed: fp_sched_result(s) == 3, FP_EXEC_SUCCEEDED == 1
+unit/test_policies.c:846:F:m1:test_final_cancel_that_cancels_nothing_does_not_override:0: Assertion 'fp_sched_result(s) == FP_EXEC_SUCCEEDED' failed: fp_sched_result(s) == 3, FP_EXEC_SUCCEEDED == 1
+unit/test_policies.c:81:F:m1:test_final_timeout_matrix:0: nothing to start (wanted t)
+unit/test_policies.c:82:F:m1:test_summary_counts_and_skip_reason_names:0: started C but wanted L
+
+######## test_model: 69%: Checks: 13, Failures: 4, Errors: 0
+unit/test_model.c:254:F:core:test_M1_policy_names_canonical_and_legacy_aliases:0: Assertion 'fp_policy_parse("CONTINUE_INDEPENDENT", &p) == 0' failed: fp_policy_parse("CONTINUE_INDEPENDENT", &p) == -2, 0 == 0
+unit/test_model.c:304:F:core:test_M1_legacy_policy_from_json_is_mapped_with_warning:0: Assertion 'w->failure_policy == FP_POLICY_CONTINUE_INDEPENDENT' failed: w->failure_policy == 3, FP_POLICY_CONTINUE_INDEPENDENT == 1
+unit/test_model.c:331:F:core:test_M1_allow_failure_json_roundtrip_and_validation:0: Assertion 'fp_workflow_find_task(r, "a")->allow_failure' failed
+unit/test_model.c:349:F:core:test_M1_retries_tristate_default_json_validation_and_resolution:0: Assertion 't.retries == (-1)' failed: t.retries == 0, (-1) == -1
+
+######## test_db: 86%: Checks: 22, Failures: 3, Errors: 0
+integration/test_db.c:638:F:memory:test_M1_execution_records_skip_reason_allow_failure_and_summary:0: Assertion 'json_object_get_boolean_member(t0, "allow_failure")' failed
+integration/test_db.c:538:F:memory:test_M1_migration_v1_to_v2_preserves_data_and_maps_legacy_values:0: Assertion 'fp_db_schema_version(d) == 2' failed: fp_db_schema_version(d) == 1, 2 == 2
+integration/test_db.c:81:F:memory:test_workflow_roundtrip_preserves_everything:0: Assertion 'r->tasks[0].allow_failure' failed
+
+######## test_engine: 47%: Checks: 17, Failures: 9, Errors: 0
+integration/test_engine.c:415:F:daemon:test_retry_timeout_and_cancellation_in_engine:0: Assertion 'st == "SUCCEEDED"' failed: st == "FAILED", "SUCCEEDED" == "SUCCEEDED"
+integration/test_engine.c:111:F:daemon:test_cancel_pending_retry_task_immediately:0: CANCEL_WORKFLOW failed: NOT_FOUND (execution is not currently running)
+integration/test_engine.c:742:F:daemon:test_M1_engine_continue_independent_skips_dependents_and_prunes_orphaned_work:0: C: state SUCCEEDED, wanted SKIPPED
+integration/test_engine.c:747:F:daemon:test_M1_engine_skip_dependents_still_runs_orphaned_work:0: D: skip_reason (none), wanted DEPENDENCY_FAILED
+integration/test_engine.c:806:F:daemon:test_M1_engine_allow_failure_keeps_execution_succeeded:0: Assertion 'st == "SUCCEEDED"' failed: st == "FAILED", "SUCCEEDED" == "SUCCEEDED"
+integration/test_engine.c:742:F:daemon:test_M1_engine_retries_work_under_a_normal_policy_and_exec_failure_is_not_retried:0: flaky: state FAILED, wanted SUCCEEDED
+integration/test_engine.c:742:F:daemon:test_M1_engine_default_retries_apply_to_inherit_but_not_to_explicit_zero:0: inherit: state FAILED, wanted SUCCEEDED
+integration/test_engine.c:961:F:daemon:test_M1_engine_user_cancel_after_a_failure_ends_cancelled:0: Assertion 'st == "CANCELLED"' failed: st == "FAILED", "CANCELLED" == "CANCELLED"
+integration/test_engine.c:997:F:daemon:test_M1_engine_legacy_policy_names_are_mapped_with_warnings_over_ipc:0: Assertion 'fp_json_str(wf, "failure_policy", "") == "STOP_WORKFLOW"' failed: fp_json_str(wf, "failure_policy", "") == "RETRY_THEN_APPLY_POLICY", "STO
+
+######## ctest summary
+      Start 15: gate_format
+15/17 Test #15: gate_format ......................***Failed    1.76 sec
+      Start 16: gate_no_system
+16/17 Test #16: gate_no_system ...................   Passed    0.01 sec
+      Start 17: gui_smoke
+17/17 Test #17: gui_smoke ........................   Passed    2.46 sec
+
+59% tests passed, 7 tests failed out of 17
+
+Total Test time (real) = 309.98 sec
+
+The following tests FAILED:
+	  3 - test_model (Failed)
+	  4 - test_policies (Failed)
+	  6 - test_scheduler (Failed)
+	  7 - test_taskstate (Failed)
+	  9 - test_db (Failed)
+	 10 - test_engine (Timeout)
+	 15 - gate_format (Failed)
+Errors while running CTest
+Output from these tests are in: /home/susanah/m1/red/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.

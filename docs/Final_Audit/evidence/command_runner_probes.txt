@@ -1,0 +1,102 @@
+flowpilot-engine flowpilot-gui flowpilotctl fp-run 
+
+### R1 run external program (exit 0)
+$ /home/susanah/fpb-debug/fp-run -- /bin/echo hello
+hello
+[fp-run] pid 1637 exited with code 0 after 51 ms
+[exit=0]
+
+### R5 exit status propagated (42)
+$ /home/susanah/fpb-debug/fp-run -- /bin/sh -c exit 42
+[fp-run] pid 1639 exited with code 42 after 51 ms
+[exit=42]
+
+### R6 signal termination (SIGSEGV via kill -SEGV)
+$ /home/susanah/fpb-debug/fp-run -- /bin/sh -c kill -SEGV $$
+[fp-run] pid 1641 killed by SIGSEGV (11) (core dumped) after 50 ms
+[exit=139]
+
+### R6b SIGKILL
+$ /home/susanah/fpb-debug/fp-run -- /bin/sh -c kill -KILL $$
+[fp-run] pid 1643 killed by SIGKILL (9) after 51 ms
+[exit=137]
+
+### R7/R8 capture stdout and stderr separately
+$ /home/susanah/fpb-debug/fp-run --capture -- /bin/sh -c echo to-out; echo to-err 1>&2; exit 3
+[fp-run] pid 1645 exited with code 3 after 1 ms
+--- stdout ---
+to-out
+--- stderr ---
+to-err
+[exit=3]
+
+### R10 command not found (127)
+$ /home/susanah/fpb-debug/fp-run -- /nonexistent/prog
+fp-run: /nonexistent/prog: cannot execute program: No such file or directory
+[exit=127]
+
+### R10b permission denied (126)
+$ /home/susanah/fpb-debug/fp-run -- /etc/passwd
+fp-run: /etc/passwd: cannot execute program: Permission denied
+[exit=126]
+
+### R10c bad cwd
+$ /home/susanah/fpb-debug/fp-run --cwd /nonexistent -- /bin/true
+fp-run: /bin/true: cannot change to working directory: No such file or directory
+[exit=127]
+
+### R10d no program (125)
+$ /home/susanah/fpb-debug/fp-run
+usage: fp-run [--capture] [--timeout-ms N] [--grace-ms N] [--cwd DIR] [--env K=V] [-q] [--] program [args...]
+[exit=125]
+
+### timeout SIGTERM
+$ /home/susanah/fpb-debug/fp-run --timeout-ms 300 -- /bin/sleep 30
+[fp-run] pid 1654 killed by SIGTERM (15) after 350 ms [timeout]
+[exit=143]
+
+### timeout child ignores SIGTERM -> SIGKILL after grace
+$ /home/susanah/fpb-debug/fp-run --timeout-ms 200 --grace-ms 300 -- /bin/sh -c trap "" TERM; while :; do :; done
+[fp-run] pid 1656 killed by SIGKILL (9) after 550 ms [timeout]
+[exit=137]
+
+### env override
+$ /home/susanah/fpb-debug/fp-run --capture --env FOO=bar -- /bin/sh -c echo $FOO
+[fp-run] pid 1658 exited with code 0 after 2 ms
+--- stdout ---
+bar
+[exit=0]
+
+### no shell syntax: argv taken literally
+$ /home/susanah/fpb-debug/fp-run --capture -- /bin/echo a;b|c $HOME *
+[fp-run] pid 1660 exited with code 0 after 52 ms
+--- stdout ---
+a;b|c $HOME *
+[exit=0]
+10000230 big.out
+
+### R12 zombies after many runs
+zombies: 0
+
+### R11 fd leak: open fds of a child spawned by fp-run (should be 0,1,2 only)
+[fp-run] pid 1774 exited with code 0 after 3 ms
+--- stdout ---
+4
+
+### R2/R3/R4 syscalls used (strace)
+1782  execve("/home/susanah/fpb-debug/fp-run", ["/home/susanah/fpb-debug/fp-run", "--capture", "-q", "--", "/bin/echo", "hi"], 0x7fff1890e268 /* 22 vars */) = 0
+1782  pipe2([3, 4], O_CLOEXEC)          = 0
+1782  pipe2([5, 6], O_CLOEXEC)          = 0
+1782  pipe2([8, 9], O_CLOEXEC)          = 0
+1782  clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7da4ddc7b1d0) = 1783
+1783  dup2(10, 0)                       = 0
+1783  dup2(6, 1)                        = 1
+1783  dup2(9, 2)                        = 2
+1783  execve("/bin/echo", ["/bin/echo", "hi"], 0x5f3f59d55450 /* 22 vars */) = 0
+1782  wait4(1783, 0x7ffdef3b6af0, WNOHANG, NULL) = 0
+1782  wait4(1783, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 1783
+
+### grandchild: process group sweep
+sleep 60 survivors after timeout: 2
+### grandchild that changes process group (setsid) is NOT guaranteed to be killed
+setsid sleep 61 survivors: 2

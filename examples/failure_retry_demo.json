@@ -1,0 +1,53 @@
+{
+  "name": "Failure & Retry Policy Demonstration",
+  "description": "Demonstrates bounded retries with exponential backoff and SKIP_DEPENDENTS fallback when an upstream task fails.",
+  "failure_policy": "SKIP_DEPENDENTS",
+  "max_concurrency": 2,
+  "tasks": [
+    {
+      "id": "independent_ok",
+      "name": "Independent Healthy Task",
+      "executable": "/bin/echo",
+      "args": ["Independent branch unaffected by failure"],
+      "priority": 5,
+      "timeout_ms": 3000,
+      "retries": 0,
+      "retry_delay_ms": 0,
+      "backoff": false,
+      "estimated_ms": 50,
+      "depends_on": [],
+      "x": 50,
+      "y": 40
+    },
+    {
+      "id": "flaky_step",
+      "name": "Failing Upstream Task",
+      "executable": "/bin/false",
+      "args": [],
+      "priority": 10,
+      "timeout_ms": 3000,
+      "retries": 2,
+      "retry_delay_ms": 100,
+      "backoff": true,
+      "estimated_ms": 250,
+      "depends_on": [],
+      "x": 50,
+      "y": 160
+    },
+    {
+      "id": "downstream_skipped",
+      "name": "Downstream Dependent (Skipped)",
+      "executable": "/bin/echo",
+      "args": ["Should never execute"],
+      "priority": 5,
+      "timeout_ms": 3000,
+      "retries": 0,
+      "retry_delay_ms": 0,
+      "backoff": false,
+      "estimated_ms": 50,
+      "depends_on": ["flaky_step"],
+      "x": 300,
+      "y": 160
+    }
+  ]
+}

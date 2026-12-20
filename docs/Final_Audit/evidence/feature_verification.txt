@@ -1,0 +1,74 @@
+F1 ping: {"ok":true,"data":{"pong":true}}
+F2 permissions: 0o700 0o600
+
+F3 FAILURE POLICIES  (concurrency 1; A prio10 fails; B depends A+X; X prio1 has only B as dependent; C prio5 independent)
+  STOP_WORKFLOW -> execution FAILED
+     A    FAILED     attempts=1 exit=1 sig=None skip=None | exited with code 1
+     X    CANCELLED  attempts=0 exit=None sig=None skip=None | workflow stopped after a failure
+     B    CANCELLED  attempts=0 exit=None sig=None skip=None | workflow stopped after a failure
+     C    CANCELLED  attempts=0 exit=None sig=None skip=None | workflow stopped after a failure
+     D    CANCELLED  attempts=0 exit=None sig=None skip=None | workflow stopped after a failure
+  CONTINUE_INDEPENDENT -> execution FAILED
+     A    FAILED     attempts=1 exit=1 sig=None skip=None | exited with code 1
+     X    SKIPPED    attempts=0 exit=None sig=None skip=PRUNED | pruned: every task depending on it was skipped
+     B    SKIPPED    attempts=0 exit=None sig=None skip=DEPENDENCY_FAILED | dependency 'A' failed
+     C    SUCCEEDED  attempts=1 exit=0 sig=None skip=None | 
+     D    SUCCEEDED  attempts=1 exit=0 sig=None skip=None | 
+  SKIP_DEPENDENTS -> execution FAILED
+     A    FAILED     attempts=1 exit=1 sig=None skip=None | exited with code 1
+     X    SUCCEEDED  attempts=1 exit=0 sig=None skip=None | 
+     B    SKIPPED    attempts=0 exit=None sig=None skip=DEPENDENCY_FAILED | dependency 'A' failed
+     C    SUCCEEDED  attempts=1 exit=0 sig=None skip=None | 
+     D    SUCCEEDED  attempts=1 exit=0 sig=None skip=None | 
+
+F4 RETRY then success (retries=2, delay 100 ms, marker file)
+  retry_ok -> execution SUCCEEDED
+     flaky SUCCEEDED  attempts=2 exit=0 sig=None skip=None | exited with code 1
+
+F5 RETRY exhausted with exponential backoff (retries=3, delay 100 ms, backoff on)
+  retry_fail -> execution FAILED
+     bad  FAILED     attempts=4 exit=1 sig=None skip=None | exited with code 1
+     after SKIPPED    attempts=0 exit=None sig=None skip=DEPENDENCY_FAILED | dependency 'bad' failed
+     wall time 0.75 s (delays 100+200+400 ms expected)
+
+F6 TIMEOUT (sleep 30, timeout 300 ms) and CANCEL
+  timeout -> execution FAILED
+     slow TIMED_OUT  attempts=1 exit=None sig=15 skip=None | timed out
+     wall time 0.33 s
+     cancel request: {"ok":true,"data":{}}
+  cancel -> execution CANCELLED
+     long CANCELLED  attempts=1 exit=None sig=15 skip=None | cancelled while running
+     next CANCELLED  attempts=0 exit=None sig=None skip=None | workflow cancelled by user
+     unknown execution id -> {"ok":false,"error":{"code":"NOT_FOUND","message":"execution not found"}}
+
+F7 VALIDATION: cycle / missing dependency / duplicate id / bad executable path / self-dependency
+   cycle            rc=0 {"ok":true,"data":{"valid":false,"errors":["dependency cycle: b -> a -> b"],"warnings":[],"order":[],"critical_path":{"ids":[],"estimated_ms":0}}}
+   missing_dep      rc=0 {"ok":true,"data":{"valid":false,"errors":["task 'a' depends on missing task 'nope'"],"warnings":[],"order":[],"critical_path":{"ids":[],"estimated_ms
+   duplicate_id     rc=0 {"ok":true,"data":{"valid":false,"errors":["duplicate task id 'a'"],"order":[],"critical_path":{"ids":[],"estimated_ms":0}}}
+   self_dep         rc=0 {"ok":true,"data":{"valid":false,"errors":["task 'a' depends on itself"],"warnings":[],"order":[],"critical_path":{"ids":[],"estimated_ms":0}}}
+   empty_executable rc=0 {"ok":true,"data":{"valid":false,"errors":["task 'a': executable is required"],"warnings":[],"order":[],"critical_path":{"ids":[],"estimated_ms":0}}}
+   relative_cwd     rc=0 {"ok":true,"data":{"valid":false,"errors":["task 'a': working directory must be absolute"],"warnings":[],"order":[],"critical_path":{"ids":[],"estimat
+
+F8 LOGS (stdout vs stderr)
+   stdout: {"ok":true,"data":{"logs":[{"id":7,"task_key":"both","stream":"stdout","ts_ms":1797699739987,"line":"OUT-line","attempt":1}],"truncated":false}}
+   stderr: {"ok":true,"data":{"logs":[{"id":8,"task_key":"both","stream":"stderr","ts_ms":1797699739987,"line":"ERR-line","attempt":1}],"truncated":false}}
+
+F9 PERSISTENCE across clean restart
+   shutdown: {"ok":true,"data":{}}
+   workflows before/after restart: 8 / 8 ; history identical: True
+
+F10 CRASH RECOVERY: SIGKILL engine while a task runs, restart
+   child still running after engine SIGKILL (PDEATHSIG expected to kill it): False
+  after restart -> execution INTERRUPTED
+     hang CANCELLED  attempts=1 exit=None sig=None skip=None | engine restarted
+
+F11 ENGINE UNAVAILABLE: flowpilotctl to a missing socket
+   rc=1 stderr=flowpilotctl: connect /tmp/fpfeatvx2radeq/none.sock: No such file or directory stdout=
+
+F12 DATABASE: tables, schema version, persisted retry attempts
+   user_version = 4 | journal_mode = wal | tables = ['dependencies', 'execution_attempts', 'executions', 'logs', 'resource_samples', 'settings', 'task_executions', 'tasks', 'workflows']
+   execution_attempts columns: ['id', 'task_execution_id', 'attempt_no', 'pid', 'started_at_ms', 'ended_at_ms', 'exit_code', 'term_signal', 'outcome', 'error', 'cpu_user_ms', 'cpu_sys_ms', 'max_rss_kb']
+   attempts persisted: 18
+
+engine.log tail:
+

@@ -1,0 +1,15 @@
+build/
+cmake-build-*/
+*.o
+*.a
+*.db
+*.db-wal
+*.db-shm
+*.log
+compile_commands.json
+.vscode/
+.idea/
+.cache/
+*.swp
+core
+vgcore.*

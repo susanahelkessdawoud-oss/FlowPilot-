@@ -1,0 +1,10 @@
+Ubuntu: Ubuntu 24.04.5 LTS
+gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+cmake version 3.28.3
+ninja 1.11.1
+valgrind-3.22.0
+gtk4 4.14.5  glib 2.80.0  json-glib 1.8.0
+3.45.1 2024-01-30
+Python 3.12.3
+kernel 6.18.58.1-microsoft-standard-WSL2
+check 0.15.2

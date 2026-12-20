@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="d1" name="FlowPilot — Linux / Ubuntu WSL2 Runtime Deployment">
+    <mxGraphModel dx="1100" dy="750" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="750">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="FlowPilot — Linux / Ubuntu WSL2 Runtime Deployment" style="text;html=1;fontSize=18;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1"><mxGeometry x="30" y="15" width="760" height="32" as="geometry"/></mxCell>
+        <mxCell id="host" value="Ubuntu Linux / WSL2 Host (POSIX Kernel + /proc + WSLg Wayland/X11)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E2E8F0;strokeColor=#334155;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="40" y="60" width="940" height="40" as="geometry"/></mxCell>
+        <mxCell id="guip" value="Process: flowpilot-gui&#xa;(GTK4 + Cairo UI, No fork of tasks)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#2563EB;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="60" y="140" width="240" height="80" as="geometry"/></mxCell>
+        <mxCell id="sock" value="$XDG_RUNTIME_DIR/flowpilot/engine.sock&#xa;(AF_UNIX, 0600, SO_PEERCRED)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="350" y="145" width="260" height="70" as="geometry"/></mxCell>
+        <mxCell id="engp" value="Process: flowpilot-engine&#xa;(Single-Threaded poll + signalfd)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#16A34A;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="660" y="140" width="260" height="80" as="geometry"/></mxCell>
+        <mxCell id="sqlf" value="~/.local/share/flowpilot/flowpilot.db&#xa;(SQLite3 WAL + SHM files)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#475569;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="660" y="280" width="260" height="70" as="geometry"/></mxCell>
+        <mxCell id="chp" value="Task Process Groups (pgid == leader pid)&#xa;Child 1..N with nonblocking pipes" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE7F3;strokeColor=#DB2777;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="350" y="280" width="260" height="75" as="geometry"/></mxCell>
+        <mxCell id="e1" value="IPC v1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="guip" target="sock"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" value="accept4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="sock" target="engp"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="SQLite3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="engp" target="sqlf"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" value="fork/exec/waitpid" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="engp" target="chp"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,37 @@
+--- policy STOP_WORKFLOW, retries=2 on /bin/false
+  execution 1 FAILED STOP_WORKFLOW
+    bad FAILED attempts= 3 exit= 1 sig= None | 
+    dep CANCELLED attempts= 0 exit= None sig= None | 
+    indep SUCCEEDED attempts= 1 exit= 0 sig= None | 
+--- policy CONTINUE_INDEPENDENT, retries=2 on /bin/false
+  execution 2 FAILED CONTINUE_INDEPENDENT
+    bad FAILED attempts= 3 exit= 1 sig= None | 
+    dep SKIPPED attempts= 0 exit= None sig= None | 
+    indep SUCCEEDED attempts= 1 exit= 0 sig= None | 
+--- policy SKIP_DEPENDENTS, retries=2 on /bin/false
+  execution 3 FAILED SKIP_DEPENDENTS
+    bad FAILED attempts= 3 exit= 1 sig= None | 
+    dep SKIPPED attempts= 0 exit= None sig= None | 
+    indep SUCCEEDED attempts= 1 exit= 0 sig= None | 
+--- timeout 500 ms on sleep 30
+  execution 4 FAILED STOP_WORKFLOW
+    t TIMED_OUT attempts= 1 exit= None sig= None | 
+--- rlimit_cpu_s=1 on busy loop
+  execution 5 FAILED STOP_WORKFLOW
+    t FAILED attempts= 1 exit= None sig= None | 
+--- cancellation of a running task
+{"ok":true,"data":{"execution_id":6}}
+
+{"ok":true,"data":{}}
+
+  execution 6 CANCELLED STOP_WORKFLOW
+    t CANCELLED attempts= 1 exit= None sig= None | 
+--- persistence across clean engine restart
+  before restart executions: [(1, 'FAILED'), (2, 'FAILED'), (3, 'FAILED'), (4, 'FAILED'), (5, 'FAILED'), (6, 'CANCELLED')]
+  after restart workflows: 6
+  after restart executions: [(1, 'FAILED'), (2, 'FAILED'), (3, 'FAILED'), (4, 'FAILED'), (5, 'FAILED'), (6, 'CANCELLED')]
+--- invalid input handling
+{"ok":false,"error":{"code":"NOT_FOUND","message":"workflow not found"}}
+
+{"ok":false,"error":{"code":"UNKNOWN_TYPE","message":"unrecognised message_type"}}
+

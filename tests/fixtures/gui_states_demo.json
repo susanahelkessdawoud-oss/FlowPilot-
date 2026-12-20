@@ -1,0 +1,17 @@
+{
+  "name": "GUI Node-State Demo (Running / Retry)",
+  "description": "Test fixture: long-lived real tasks so the Designer can be inspected while a task is RUNNING, another is in RETRY_WAIT and a dependent is still PENDING.",
+  "failure_policy": "CONTINUE_INDEPENDENT",
+  "max_concurrency": 3,
+  "tasks": [
+    {"id": "long_running", "name": "Long Running Sleep", "executable": "/bin/sleep", "args": ["12"],
+     "priority": 5, "timeout_ms": 30000, "retries": 0, "retry_delay_ms": 0, "backoff": false,
+     "estimated_ms": 12000, "depends_on": [], "x": 50, "y": 40},
+    {"id": "retry_waiting", "name": "Failing With Long Retry Delay", "executable": "/bin/false", "args": [],
+     "priority": 5, "timeout_ms": 5000, "retries": 2, "retry_delay_ms": 8000, "backoff": false,
+     "estimated_ms": 100, "depends_on": [], "x": 50, "y": 160},
+    {"id": "waits_for_sleep", "name": "Waits For Sleep (Pending)", "executable": "/bin/echo", "args": ["done"],
+     "priority": 5, "timeout_ms": 5000, "retries": 0, "retry_delay_ms": 0, "backoff": false,
+     "estimated_ms": 50, "depends_on": ["long_running"], "x": 300, "y": 40}
+  ]
+}

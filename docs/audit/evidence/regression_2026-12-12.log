@@ -1,0 +1,119 @@
+run pid=180829 start=Sat Dec 12 10:06:35 EET 2026
+### bash scripts/check_format.sh
+format check OK
+rc=0
+### bash scripts/check_no_system.sh
+no-system gate OK
+rc=0
+### BUILD dbg
+[0/2] Re-checking globbed directories...
+ninja: no work to do.
+build rc=0
+### CTEST dbg
+
+100% tests passed, 0 tests failed out of 17
+
+Total Test time (real) =  33.38 sec
+### BUILD m2v-debug
+[3/4] Building C object CMakeFiles/flowpilot-gui.dir/app/gui/screen_logs_hist_set.c.o
+[4/4] Linking C executable flowpilot-gui
+build rc=0
+### CTEST m2v-debug
+
+100% tests passed, 0 tests failed out of 17
+
+Total Test time (real) =  36.85 sec
+### BUILD m2v-release
+[3/4] Building C object CMakeFiles/flowpilot-gui.dir/app/gui/screen_logs_hist_set.c.o
+[4/4] Linking C executable flowpilot-gui
+build rc=0
+### CTEST m2v-release
+
+100% tests passed, 0 tests failed out of 17
+
+Total Test time (real) =  35.14 sec
+### BUILD m2v-headless
+[0/2] Re-checking globbed directories...
+ninja: no work to do.
+build rc=0
+### CTEST m2v-headless
+
+100% tests passed, 0 tests failed out of 16
+
+Total Test time (real) =  32.63 sec
+### BUILD asan
+[3/4] Building C object CMakeFiles/flowpilot-gui.dir/app/gui/screen_logs_hist_set.c.o
+[4/4] Linking C executable flowpilot-gui
+build rc=0
+### CTEST asan
+
+100% tests passed, 0 tests failed out of 17
+
+Total Test time (real) =  51.75 sec
+### bash scripts/gui_smoke.sh /home/susanah/m2/dbg/flowpilot-gui /home/susanah/m2/dbg/flowpilot-engine /home/susanah/m2/dbg/flowpilotctl
+engine auto-started by GUI and reachable
+gui smoke OK (launch + clean exit only; no visual verification)
+rc=0
+### bash scripts/gui_mouse_test.sh /home/susanah/m2/dbg
+probe: node0=(613,381) node3=(1063,381) connect=(457,146) save=(728,146)
+kernel_info y before: 110.0   after: 200.0
+final_report depends_on before: ['branch_cpu', 'branch_mem']   after: ['branch_cpu', 'branch_mem', 'kernel_info']
+PASS: node drag persisted
+PASS: canvas-click edge created
+rc=0
+### bash scripts/gui_screenshots.sh /home/susanah/m2/dbg /mnt/d/temp/claude/s/512406723683/scratchpad/fin/dark10
+screenshots written: 10 (expected 10) in /mnt/d/temp/claude/s/512406723683/scratchpad/fin/dark10
+rc=0
+### env FP_BUILD_DIR=/home/susanah/m2/m2v-debug bash scripts/verify_valgrind.sh
+=== VALGRIND test_hashtable ===
+100%: Checks: 5, Failures: 0, Errors: 0
+==184861==    definitely lost: 0 bytes in 0 blocks
+==184861==    indirectly lost: 0 bytes in 0 blocks
+==184861== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+=== VALGRIND test_graph ===
+100%: Checks: 14, Failures: 0, Errors: 0
+==184863==    definitely lost: 0 bytes in 0 blocks
+==184863==    indirectly lost: 0 bytes in 0 blocks
+==184863== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+=== VALGRIND test_scheduler ===
+100%: Checks: 20, Failures: 0, Errors: 0
+==184865==    definitely lost: 0 bytes in 0 blocks
+==184865==    indirectly lost: 0 bytes in 0 blocks
+==184865== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+=== VALGRIND test_policies ===
+100%: Checks: 37, Failures: 0, Errors: 0
+==184867==    definitely lost: 0 bytes in 0 blocks
+==184867==    indirectly lost: 0 bytes in 0 blocks
+==184867== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+=== VALGRIND test_taskstate ===
+100%: Checks: 6, Failures: 0, Errors: 0
+==184869== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+=== VALGRIND test_protocol ===
+100%: Checks: 6, Failures: 0, Errors: 0
+==184871==    definitely lost: 0 bytes in 0 blocks
+==184871==    indirectly lost: 0 bytes in 0 blocks
+==184871== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+=== VALGRIND test_model ===
+100%: Checks: 14, Failures: 0, Errors: 0
+==184873==    definitely lost: 0 bytes in 0 blocks
+==184873==    indirectly lost: 0 bytes in 0 blocks
+==184873== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+=== VALGRIND test_db ===
+100%: Checks: 32, Failures: 0, Errors: 0
+==184875==    definitely lost: 0 bytes in 0 blocks
+==184875==    indirectly lost: 0 bytes in 0 blocks
+==184875== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+=== VALGRIND test_ipc ===
+100%: Checks: 13, Failures: 0, Errors: 0
+==184877==    definitely lost: 0 bytes in 0 blocks
+==184877==    indirectly lost: 0 bytes in 0 blocks
+==184877== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+=== VALGRIND LIVE ENGINE DAEMON ===
+==184893==    definitely lost: 0 bytes in 0 blocks
+==184893==    indirectly lost: 0 bytes in 0 blocks
+==184893== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+=== GTK4 GUI SMOKE ===
+{"ok":true,"data":{}}
+ALL VERIFICATION CHECKS PASSED
+rc=0
+DONE

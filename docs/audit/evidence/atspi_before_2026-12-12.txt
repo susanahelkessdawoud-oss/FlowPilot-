@@ -1,0 +1,244 @@
+=== SCREEN Dashboard
+  ok      push button    | Dashboard
+  ok      push button    | Workflows
+  ok      push button    | Workflow Designer
+  ok      push button    | Command Runner
+  ok      push button    | Execution Monitor
+  ok      push button    | Process Monitor
+  ok      push button    | Logs
+  ok      push button    | Execution History
+  ok      push button    | Settings
+  ok      push button    | About
+  ok      toggle button  | Switch to light theme
+  ok      push button    | Refresh
+  ok      push button    | History
+  ok      push button    | Run Command
+  ok      push button    | New Workflow
+  ok      table cell     | WORKFLOWS 2
+  ok      table cell     | EXECUTIONS 1
+  ok      table cell     | RUNNING 0
+  ok      table cell     | SUCCEEDED 1
+  ok      table cell     | FAILED 0
+  ok      table cell     | ENGINE Online uptime 5 s
+  UNNAMED list item      | 
+  ok      push button    | Inspect
+  UNNAMED list item      | 
+  ok      push button    | Open in Workflow Designer
+  ok      push button    | Run this workflow
+  UNNAMED list item      | 
+  ok      push button    | Open in Workflow Designer
+  ok      push button    | Run this workflow
+  ok      push button    | Close
+  focusable total 30 unnamed 3
+=== SCREEN Workflows
+  ok      push button    | Dashboard
+  ok      push button    | Workflows
+  ok      push button    | Workflow Designer
+  ok      push button    | Command Runner
+  ok      push button    | Execution Monitor
+  ok      push button    | Process Monitor
+  ok      push button    | Logs
+  ok      push button    | Execution History
+  ok      push button    | Settings
+  ok      push button    | About
+  ok      toggle button  | Switch to light theme
+  UNNAMED text           | 
+  ok      push button    | Load Demo Pipeline
+  ok      push button    | Create Workflow
+  UNNAMED list item      | 
+  ok      push button    | Run
+  ok      push button    | Edit in Designer
+  ok      push button    | Duplicate
+  ok      push button    | Delete
+  UNNAMED list item      | 
+  ok      push button    | Run
+  ok      push button    | Edit in Designer
+  ok      push button    | Duplicate
+  ok      push button    | Delete
+  ok      push button    | Close
+  focusable total 25 unnamed 3
+=== SCREEN Workflow Designer
+  ok      push button    | Dashboard
+  ok      push button    | Workflows
+  ok      push button    | Workflow Designer
+  ok      push button    | Command Runner
+  ok      push button    | Execution Monitor
+  ok      push button    | Process Monitor
+  ok      push button    | Logs
+  ok      push button    | Execution History
+  ok      push button    | Settings
+  ok      push button    | About
+  ok      toggle button  | Switch to light theme
+  ok      push button    | Add Task
+  ok      push button    | Connect/Toggle Edge
+  ok      push button    | Remove Task
+  ok      push button    | Save
+  ok      push button    | Save & Run
+  UNNAMED text           | 
+  UNNAMED text           | 
+  ok      spin button    | Maximum tasks of this workflow running at once
+  ok      toggle button  | SKIP_DEPENDENTS
+  UNNAMED text           | 
+  ok      push button    | Shell command Run a command line via /bin/sh -c
+  ok      push button    | Echo message Print text with /bin/echo
+  ok      push button    | Wait Pause one second with /bin/sleep
+  ok      push button    | Kernel info Show kernel and host with uname -a
+  ok      push button    | Disk usage Report file-system usage with df -h
+  ok      push button    | List directory List files with ls -la
+  ok      push button    | Date and time Print the current date with /bin/date
+  ok      push button    | Always succeeds /bin/true exits with status 0
+  ok      push button    | Always fails /bin/false exits with status 1
+  ok      push button    | Open in Monitor
+  ok      push button    | Clear
+  UNNAMED text           | 
+  ok      push button    | Close
+  focusable total 34 unnamed 4
+=== SCREEN Command Runner
+  ok      push button    | Dashboard
+  ok      push button    | Workflows
+  ok      push button    | Workflow Designer
+  ok      push button    | Command Runner
+  ok      push button    | Execution Monitor
+  ok      push button    | Process Monitor
+  ok      push button    | Logs
+  ok      push button    | Execution History
+  ok      push button    | Settings
+  ok      push button    | About
+  ok      toggle button  | Switch to light theme
+  UNNAMED text           | 
+  UNNAMED text           | 
+  UNNAMED text           | 
+  UNNAMED spin button    | 
+  ok      push button    | Run Command
+  ok      push button    | Cancel
+  ok      push button    | Clear Output
+  ok      label          | —
+  ok      label          | —
+  ok      label          | —
+  ok      label          | —
+  UNNAMED text           | 
+  ok      push button    | Close
+  focusable total 24 unnamed 5
+=== SCREEN Execution Monitor
+  ok      push button    | Dashboard
+  ok      push button    | Workflows
+  ok      push button    | Workflow Designer
+  ok      push button    | Command Runner
+  ok      push button    | Execution Monitor
+  ok      push button    | Process Monitor
+  ok      push button    | Logs
+  ok      push button    | Execution History
+  ok      push button    | Settings
+  ok      push button    | About
+  ok      toggle button  | Switch to light theme
+  UNNAMED spin button    | 
+  ok      push button    | Refresh
+  ok      push button    | View Execution Logs
+  ok      push button    | Cancel Execution
+  ok      push button    | Close
+  focusable total 16 unnamed 1
+=== SCREEN Process Monitor
+  ok      push button    | Dashboard
+  ok      push button    | Workflows
+  ok      push button    | Workflow Designer
+  ok      push button    | Command Runner
+  ok      push button    | Execution Monitor
+  ok      push button    | Process Monitor
+  ok      push button    | Logs
+  ok      push button    | Execution History
+  ok      push button    | Settings
+  ok      push button    | About
+  ok      toggle button  | Switch to light theme
+  ok      push button    | Sample Now
+  ok      push button    | Close
+  focusable total 13 unnamed 0
+=== SCREEN Logs
+  ok      push button    | Dashboard
+  ok      push button    | Workflows
+  ok      push button    | Workflow Designer
+  ok      push button    | Command Runner
+  ok      push button    | Execution Monitor
+  ok      push button    | Process Monitor
+  ok      push button    | Logs
+  ok      push button    | Execution History
+  ok      push button    | Settings
+  ok      push button    | About
+  ok      toggle button  | Switch to light theme
+  ok      push button    | Export Log
+  UNNAMED spin button    | 
+  UNNAMED text           | 
+  ok      toggle button  | All severities
+  UNNAMED text           | 
+  ok      push button    | Filter
+  ok      push button    | Reset
+  UNNAMED text           | 
+  ok      push button    | Close
+  focusable total 20 unnamed 4
+=== SCREEN Execution History
+  ok      push button    | Dashboard
+  ok      push button    | Workflows
+  ok      push button    | Workflow Designer
+  ok      push button    | Command Runner
+  ok      push button    | Execution Monitor
+  ok      push button    | Process Monitor
+  ok      push button    | Logs
+  ok      push button    | Execution History
+  ok      push button    | Settings
+  ok      push button    | About
+  ok      toggle button  | Switch to light theme
+  ok      push button    | Refresh History
+  UNNAMED text           | 
+  ok      toggle button  | All statuses
+  ok      toggle button  | Newest first
+  UNNAMED list item      | 
+  ok      push button    | Details
+  ok      push button    | Logs
+  ok      push button    | Prev
+  ok      push button    | Next
+  UNNAMED text           | 
+  ok      push button    | Close
+  focusable total 22 unnamed 3
+=== SCREEN Settings
+  ok      push button    | Dashboard
+  ok      push button    | Workflows
+  ok      push button    | Workflow Designer
+  ok      push button    | Command Runner
+  ok      push button    | Execution Monitor
+  ok      push button    | Process Monitor
+  ok      push button    | Logs
+  ok      push button    | Execution History
+  ok      push button    | Settings
+  ok      push button    | About
+  ok      toggle button  | Switch to light theme
+  ok      push button    | Discard Changes
+  ok      push button    | Save Settings
+  UNNAMED spin button    | 
+  UNNAMED spin button    | 
+  UNNAMED spin button    | 
+  UNNAMED spin button    | 
+  UNNAMED spin button    | 
+  UNNAMED spin button    | 
+  ok      toggle button  | Dark
+  UNNAMED text           | 
+  ok      push button    | Connect / Switch Socket
+  ok      push button    | Close
+  focusable total 23 unnamed 7
+=== SCREEN About
+  ok      push button    | Dashboard
+  ok      push button    | Workflows
+  ok      push button    | Workflow Designer
+  ok      push button    | Command Runner
+  ok      push button    | Execution Monitor
+  ok      push button    | Process Monitor
+  ok      push button    | Logs
+  ok      push button    | Execution History
+  ok      push button    | Settings
+  ok      push button    | About
+  ok      toggle button  | Switch to light theme
+  ok      label          | 1.0.0
+  ok      label          | 154368
+  ok      label          | 22 s
+  ok      label          | /tmp/fp-at.CvCoyR/db.sqlite
+  ok      label          | /tmp/fp-at.CvCoyR/e.sock
+  ok      push button    | Close
+  focusable total 17 unnamed 0

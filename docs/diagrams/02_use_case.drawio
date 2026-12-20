@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="d1" name="FlowPilot — User Use Cases">
+    <mxGraphModel dx="1100" dy="750" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="750">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="FlowPilot — User Use Cases" style="text;html=1;fontSize=18;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1"><mxGeometry x="30" y="15" width="760" height="32" as="geometry"/></mxCell>
+        <mxCell id="user" value="Developer / Student&#xa;(Desktop or CLI User)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#2563EB;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="60" y="220" width="170" height="80" as="geometry"/></mxCell>
+        <mxCell id="uc1" value="Design Workflow &amp; DAG&#xa;(Visual Nodes &amp; Edges)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#475569;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="340" y="70" width="230" height="55" as="geometry"/></mxCell>
+        <mxCell id="uc2" value="Validate Topological Order&#xa;&amp; Critical Path" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#475569;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="340" y="145" width="230" height="55" as="geometry"/></mxCell>
+        <mxCell id="uc3" value="Execute Workflow&#xa;(Parallel / Priority / Policies)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#16A34A;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="340" y="220" width="230" height="55" as="geometry"/></mxCell>
+        <mxCell id="uc4" value="Monitor Live /proc CPU &amp; RSS&#xa;and Separate stdout/stderr Logs" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="340" y="295" width="240" height="60" as="geometry"/></mxCell>
+        <mxCell id="uc5" value="Cancel Process Groups&#xa;(SIGTERM -&gt; Grace -&gt; SIGKILL)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="340" y="375" width="240" height="55" as="geometry"/></mxCell>
+        <mxCell id="uc6" value="Inspect Persisted SQLite&#xa;History &amp; Export Logs" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E8FF;strokeColor=#9333EA;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="340" y="450" width="230" height="55" as="geometry"/></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="user" target="uc1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="user" target="uc2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="user" target="uc3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="user" target="uc4"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="user" target="uc5"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="user" target="uc6"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

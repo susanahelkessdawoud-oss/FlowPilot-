@@ -1,0 +1,8 @@
+### A. no --capture: timeout 300ms, shell started a background grandchild
+   1808    1628    1627 S+   sleep 60
+(count: 1)
+### B. with --capture (own process group, swept at the end)
+(count: 0)
+### C. with --capture but grandchild runs setsid (new session, leaves the group)
+   1830    1830    1627 Ss   sleep 62
+(count: 1)

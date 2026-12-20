@@ -1,0 +1,23 @@
+== gui_screenshots ==
+screenshots written: 10 (expected 10) in /home/susanah/fpready-logs/gui-fresh
+exit 0
+10_about.png
+1_dashboard.png
+2_workflows.png
+3_designer.png
+4_command.png
+5_executions.png
+6_monitor.png
+7_logs.png
+8_history.png
+9_settings.png
+== gui_mouse_test ==
+probe: node0=(613,381) node3=(1063,381) connect=(457,146) save=(728,146)
+kernel_info y before: 110.0   after: 200.0
+final_report depends_on before: ['branch_cpu', 'branch_mem']   after: ['branch_cpu', 'branch_mem', 'kernel_info']
+PASS: node drag persisted
+PASS: canvas-click edge created
+exit 0
+== gui_smoke ==
+/home/susanah/fpready/FlowPilot_Final_Submission_Ready/scripts/gui_smoke.sh: line 7: $2: unbound variable
+exit 0

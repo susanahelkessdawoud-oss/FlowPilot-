@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="d1" name="FlowPilot — 10-State Validated Task State Machine">
+    <mxGraphModel dx="1100" dy="750" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="750">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="FlowPilot — 10-State Validated Task State Machine" style="text;html=1;fontSize=18;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1"><mxGeometry x="30" y="15" width="760" height="32" as="geometry"/></mxCell>
+        <mxCell id="pe" value="PENDING" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#475569;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="50" y="180" width="120" height="45" as="geometry"/></mxCell>
+        <mxCell id="re" value="READY" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="220" y="180" width="120" height="45" as="geometry"/></mxCell>
+        <mxCell id="st" value="STARTING" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#2563EB;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="390" y="180" width="120" height="45" as="geometry"/></mxCell>
+        <mxCell id="ru" value="RUNNING" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#93C5FD;strokeColor=#1D4ED8;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="560" y="180" width="120" height="45" as="geometry"/></mxCell>
+        <mxCell id="rw" value="RETRY_WAIT" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDE68A;strokeColor=#B45309;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="390" y="310" width="130" height="45" as="geometry"/></mxCell>
+        <mxCell id="su" value="SUCCEEDED" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#16A34A;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="770" y="80" width="130" height="45" as="geometry"/></mxCell>
+        <mxCell id="fa" value="FAILED" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="770" y="155" width="130" height="45" as="geometry"/></mxCell>
+        <mxCell id="to" value="TIMED_OUT" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FECACA;strokeColor=#B91C1C;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="770" y="235" width="130" height="45" as="geometry"/></mxCell>
+        <mxCell id="ca" value="CANCELLED" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E2E8F0;strokeColor=#64748B;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="220" y="310" width="130" height="45" as="geometry"/></mxCell>
+        <mxCell id="sk" value="SKIPPED" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E2E8F0;strokeColor=#64748B;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="50" y="310" width="120" height="45" as="geometry"/></mxCell>
+        <mxCell id="e1" value="deps=0" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="pe" target="re"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" value="dep failed" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="pe" target="sk"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="cancel" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="pe" target="ca"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" value="slot free" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="re" target="st"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" value="cancel" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="re" target="ca"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" value="exec ok" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="st" target="ru"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" value="exec err" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="st" target="fa"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e8" value="retry" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="st" target="rw"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e9" value="exit 0" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="ru" target="su"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e10" value="exit!=0/sig" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="ru" target="fa"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e11" value="deadline" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="ru" target="to"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e12" value="retry" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="ru" target="rw"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e13" value="killed" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="ru" target="ca"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e14" value="delay due" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="rw" target="re"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

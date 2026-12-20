@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="d1" name="FlowPilot — Length-Framed Unix Domain Socket IPC Protocol v1">
+    <mxGraphModel dx="1100" dy="750" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="750">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="FlowPilot — Length-Framed Unix Domain Socket IPC Protocol v1" style="text;html=1;fontSize=18;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1"><mxGeometry x="30" y="15" width="760" height="32" as="geometry"/></mxCell>
+        <mxCell id="fr" value="Wire Frame: [uint32 Big-Endian Length (1..1048576)] + [UTF-8 JSON Envelope]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="140" y="75" width="620" height="50" as="geometry"/></mxCell>
+        <mxCell id="rq" value="Client Request Envelope&#xa;{protocol_version:1, request_id:N,&#xa;message_type:'RUN_WORKFLOW', payload:{...}}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#2563EB;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="80" y="175" width="270" height="80" as="geometry"/></mxCell>
+        <mxCell id="sv" value="Engine IPC Server (engine/ipc/server.c)&#xa;fp_frame_reader + SO_PEERCRED UID check&#xa;+ 16 MiB outbuf cap" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#16A34A;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="400" y="175" width="280" height="80" as="geometry"/></mxCell>
+        <mxCell id="rs" value="Matched Response Envelope&#xa;{protocol_version:1, request_id:N,&#xa;message_type:'RESPONSE', payload:{ok:true,data:{...}}}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#475569;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="80" y="310" width="290" height="80" as="geometry"/></mxCell>
+        <mxCell id="ev" value="Asynchronous Broadcast Event&#xa;{protocol_version:1, request_id:0,&#xa;message_type:'EVENT', payload:{event:'task_log',...}}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E8FF;strokeColor=#9333EA;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="430" y="310" width="290" height="80" as="geometry"/></mxCell>
+        <mxCell id="e1" value="partial-safe read" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="rq" target="sv"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" value="MSG_NOSIGNAL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="sv" target="rs"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="all clients" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="sv" target="ev"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

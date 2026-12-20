@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="d1" name="FlowPilot — POSIX Child Process Creation, Supervision &amp; Reaping Lifecycle">
+    <mxGraphModel dx="1100" dy="750" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="750">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="FlowPilot — POSIX Child Process Creation, Supervision &amp; Reaping Lifecycle" style="text;html=1;fontSize=18;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1"><mxGeometry x="30" y="15" width="760" height="32" as="geometry"/></mxCell>
+        <mxCell id="p1" value="Parent: pipe2(stdout, stderr, errp O_CLOEXEC)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#2563EB;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="60" y="80" width="290" height="55" as="geometry"/></mxCell>
+        <mxCell id="p2" value="fork() -&gt; Child PID" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#2563EB;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="60" y="165" width="290" height="50" as="geometry"/></mxCell>
+        <mxCell id="c1" value="Child: setpgid(0,0) + reset sigmask/SIGPIPE&#xa;+ dup2(/dev/null, pipes) + chdir + setrlimit" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE7F3;strokeColor=#DB2777;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="420" y="80" width="300" height="70" as="geometry"/></mxCell>
+        <mxCell id="c2" value="Child: execvpe(exe, argv, envp)&#xa;On error: write(errp,{stage,errno}); _exit(127)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="420" y="185" width="300" height="65" as="geometry"/></mxCell>
+        <mxCell id="p3" value="Parent: read(errp) -&gt; EOF means exec succeeded&#xa;Set out_fd/err_fd O_NONBLOCK -&gt; poll()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#16A34A;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="60" y="265" width="300" height="65" as="geometry"/></mxCell>
+        <mxCell id="p4" value="Timeout / Cancel:&#xa;kill(-pgid, SIGTERM) -&gt; grace -&gt; kill(-pgid, SIGKILL)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="420" y="285" width="310" height="60" as="geometry"/></mxCell>
+        <mxCell id="p5" value="waitpid(pid, &amp;ws, WNOHANG) + drain final pipe EOF&#xa;+ final kill(-pgid, SIGKILL) orphan sweep" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#15803D;fontColor=#0F172A;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="230" y="385" width="340" height="65" as="geometry"/></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="p1" target="p2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" value="pid==0" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="p2" target="c1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="c1" target="c2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" value="CLOEXEC EOF" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="c2" target="p3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" value="deadline" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="p3" target="p4"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" value="SIGCHLD" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="p3" target="p5"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" value="reap" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="p4" target="p5"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

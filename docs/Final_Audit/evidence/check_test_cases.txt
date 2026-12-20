@@ -1,0 +1,14 @@
+test_graph: 100%: Checks: 14, Failures: 0, Errors: 0
+test_hashtable: 100%: Checks: 5, Failures: 0, Errors: 0
+test_model: 100%: Checks: 14, Failures: 0, Errors: 0
+test_policies: 100%: Checks: 37, Failures: 0, Errors: 0
+test_protocol: 100%: Checks: 6, Failures: 0, Errors: 0
+test_scheduler: 100%: Checks: 20, Failures: 0, Errors: 0
+test_taskstate: 100%: Checks: 6, Failures: 0, Errors: 0
+test_version: 100%: Checks: 1, Failures: 0, Errors: 0
+test_db: 100%: Checks: 32, Failures: 0, Errors: 0
+test_engine: 100%: Checks: 30, Failures: 0, Errors: 0
+test_ipc: 100%: Checks: 13, Failures: 0, Errors: 0
+test_process: 100%: Checks: 27, Failures: 0, Errors: 0
+test_procmon: 100%: Checks: 9, Failures: 0, Errors: 0
+TOTAL Check test cases executed (debug build): 214
