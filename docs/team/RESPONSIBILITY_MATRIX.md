@@ -6,11 +6,11 @@
 
 | # | Student Name | Student ID | Group |
 |---|---|---|---|
-| 1 | Susanah Elkess Dawoud Abdelmalak | 692400590 | F1 |
-| 2 | Marwan Waheed | 692400427 | F1 |
-| 3 | Judy Ayman Melouk | 692400103 | F1 |
-| 4 | Thomas Fekry | 692400168 | F1 |
-| 5 | Alamir Fahd | 692400111 | E1 |
+| 1 | Susanah Elkess Dawoud Abdelmalak | [removed] | F1 |
+| 2 | Marwan Waheed | [removed] | F1 |
+| 3 | Judy Ayman Melouk | [removed] | F1 |
+| 4 | Thomas Fekry | [removed] | F1 |
+| 5 | Alamir Fahd | [removed] | E1 |
 
 Alamir Fahd is in group E1; the other four students are in group F1. The team has five students; the matrix below proposes four module roles. Which student owned which role, and what each student actually contributed, has not been provided, so the last column is left unfilled. A separate five-person file-ownership proposal for GitHub is in `Team_GitHub_Distribution/`.
 
